@@ -123,7 +123,8 @@ textarea{width:100%;min-height:120px;font-size:14px}
 table.xl th.hl{background:light-dark(#fff59d,#4a4520)!important;color:light-dark(#222,#fff)!important}
 .upguide{border:1px solid var(--red);border-left:4px solid var(--red);padding:10px 12px;color:var(--red);font-size:13px;line-height:1.6}.upguide table{margin:6px 0;border-collapse:collapse}.upguide th,.upguide td{border:1px solid light-dark(#f3c1c1,#5a2a2a);padding:3px 8px;text-align:left;color:var(--red)}.upguide code{font-size:12px;background:light-dark(#fff0f0,#2a1616);padding:0 3px}.upguide ul{margin:4px 0 0;padding-left:18px}
 .mmgrid input.pick{outline:2px dashed var(--blue);outline-offset:-2px}
-.mmgrid.fw{table-layout:fixed;width:max-content}.mmgrid.fw input{width:100%;min-width:0}.mmgrid.fw td{overflow:hidden}
+.mmgrid.fw{table-layout:fixed;width:max-content}
+#mm.mmfs{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;padding:8px}#mm.mmfs .mm>aside{display:none}#mm.mmfs .mm{grid-template-columns:1fr!important}#mm.mmfs .mmgw{max-height:calc(100vh - 190px)}#mm.mmfs .box{margin:0}.mmgrid.fw input{width:100%;min-width:0}.mmgrid.fw td{overflow:hidden}
 .admdlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:100}.admdlg .box{width:min(420px,92vw);margin:0;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 #newver{position:sticky;top:0;z-index:50;background:#fff3cd;color:#5c4400;border-bottom:2px solid #e0a800;padding:8px 14px;display:flex;gap:10px;align-items:center;justify-content:center;font-size:14px}
 .xbtn{margin-left:6px;flex:none}.xall{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}
@@ -1411,7 +1412,7 @@ document.addEventListener('input',e=>{if(e.target.matches('td.in input'))e.targe
 {const sw=$('#chsw');if(/pages\.dev|localhost|127\.0\.0\.1/.test(location.hostname)||location.protocol=='https:'&&!/claude/.test(location.hostname)){sw.hidden=false;sw.href=CH=='nv'?'/ad/':'/naver/';sw.textContent=CH=='nv'?'\uCFE0\uD321 광고 장부로 →':'네이버 광고 장부로 →'/* 네이버 장부 빌드에서 글자가 바뀌지 않게 유니코드로 */;sw.style.borderColor=CH=='nv'?'#1d3f8f':'#0b7a43';sw.style.color=CH=='nv'?'#1d3f8f':'#0b7a43'}}
 /* ---------- 관리자 잠금 (설정 탭) ---------- */
 const ADM={pw:null,set:null,msg:''};
-try{ADM.pw=sessionStorage.getItem('cpad_admpw')}catch(e){}
+try{ADM.pw=localStorage.getItem('cpad_admpw')||sessionStorage.getItem('cpad_admpw')}catch(e){}
 const shaHex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 async function admCall(a,b){
   try{const r=await fetch('/api/store?admin='+a,{method:b?'POST':'GET',headers:{'content-type':'application/json','x-team-key':KEY()},body:b?JSON.stringify(b):undefined,cache:'no-store'});
@@ -1435,12 +1436,12 @@ async function rAdm(){const box=$('#cfglock'),body=$('#cfgbody');if(!box)return;
       <input class="t" type="password" id="admn2" placeholder="비밀번호 확인" autocomplete="new-password">
       <div class="row"><button class="b p" id="admmk">만들기</button></div><div class="dn">${esc(ADM.msg)}</div></div></div>`;
   ADM.msg='';const f=$('#admpw')||$('#admn1');if(f&&tab=='cfg')f.focus()}
-const admOpen=pw=>{ADM.pw=pw;try{sessionStorage.setItem('cpad_admpw',pw)}catch(e){}rAdm()};
+const admOpen=pw=>{ADM.pw=pw;try{localStorage.setItem('cpad_admpw',pw)}catch(e){}rAdm()};
 document.addEventListener('click',async e=>{const id=e.target.id;
   if(id=='admgo'){const pw=$('#admpw').value;if(!pw)return;e.target.disabled=true;const r=await admCall('check',{pw});if(r&&r.ok)admOpen(pw);else{ADM.msg='비밀번호가 맞지 않습니다.';rAdm()}}
   if(id=='admmk'){const a=$('#admn1').value,b=$('#admn2').value;if(a.length<4){ADM.msg='4자 이상으로 정해 주세요.';return rAdm()}if(a!==b){ADM.msg='두 비밀번호가 다릅니다.';return rAdm()}
     const r=await admCall('set',{pw:a});if(r&&r.ok){ADM.set=true;admOpen(a)}else{ADM.set=null;ADM.msg='이미 관리자 비밀번호가 있습니다. 그 비밀번호로 여세요.';rAdm()}}
-  if(id=='admlock'){ADM.pw=null;try{sessionStorage.removeItem('cpad_admpw')}catch(x){}rAdm()}
+  if(id=='admlock'){ADM.pw=null;try{localStorage.removeItem('cpad_admpw'),sessionStorage.removeItem('cpad_admpw')}catch(x){}rAdm()}
   if(id=='admchg'){$('#admform').innerHTML=`<div class="box" style="max-width:460px"><div class="pad" style="display:grid;gap:10px"><input class="t" type="password" id="admc1" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><input class="t" type="password" id="admc2" placeholder="새 비밀번호 확인" autocomplete="new-password"><div class="row"><button class="b p" id="admcgo">바꾸기</button></div><div id="admcm"></div></div></div>`}
   if(id=='admcgo'){const a=$('#admc1').value,b=$('#admc2').value,m=$('#admcm');if(a.length<4){m.innerHTML='<span class="dn">4자 이상으로 정해 주세요.</span>';return}if(a!==b){m.innerHTML='<span class="dn">두 비밀번호가 다릅니다.</span>';return}
     const r=await admCall('set',{pw:a,old:ADM.pw});if(r&&r.ok){admOpen(a);$('#cfglock').insertAdjacentHTML('beforeend','<div class="msg">관리자 비밀번호를 바꿨습니다.</div>')}else m.innerHTML='<span class="dn">바꾸지 못했습니다. 잠근 뒤 다시 열어 주세요.</span>'}});
@@ -1472,7 +1473,7 @@ const DELSEL='[data-wrdel],[data-wdel],#wkdel,#dldel,#dlpclr,#clrm,[data-del],[d
 function admAsk(then){if(ADM.pw)return then();const d=document.createElement('div');d.className='admdlg';
   d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-label="관리자 확인"><h3>삭제는 관리자만 할 수 있습니다</h3><div class="pad" style="display:grid;gap:10px"><p class="note" style="margin:0">입력·수정은 누구나 할 수 있고, 자료 삭제는 관리자 비밀번호가 필요합니다. 삭제·되돌리기가 필요하면 <b>관리자</b>에게 요청하세요.</p><input class="t" type="password" id="adq" placeholder="관리자 비밀번호" autocomplete="current-password"><div class="row" style="gap:6px"><button class="b p" id="adqgo">확인</button><button class="b" id="adqx">취소</button></div><div class="dn" id="adqm"></div></div></div>`;
   document.body.appendChild(d);const inp=d.querySelector('#adq');inp.focus();
-  const go=async()=>{const pw=inp.value;if(!pw)return;const r=await admCall('check',{pw});if(r&&r.ok){ADM.pw=pw;try{sessionStorage.setItem('cpad_admpw',pw)}catch(x){}d.remove();then()}else d.querySelector('#adqm').textContent='비밀번호가 맞지 않습니다.'};
+  const go=async()=>{const pw=inp.value;if(!pw)return;const r=await admCall('check',{pw});if(r&&r.ok){ADM.pw=pw;try{localStorage.setItem('cpad_admpw',pw)}catch(x){}d.remove();then()}else d.querySelector('#adqm').textContent='비밀번호가 맞지 않습니다.'};
   d.querySelector('#adqgo').onclick=go;d.querySelector('#adqx').onclick=()=>d.remove();inp.onkeydown=e=>{if(e.key=='Enter')go();if(e.key=='Escape')d.remove()};d.onclick=e=>{if(e.target===d)d.remove()}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest(DELSEL);if(!t||ADM.pw||t.closest('#t-memo'))return;e.preventDefault();e.stopImmediatePropagation();admAsk(()=>t.click())},true);
 
@@ -1487,7 +1488,7 @@ async function mEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=aw
   return{name:o.name,salt:o.salt,iv:b64(iv),ct:b64(ct),vh:await shaHex('vh:'+o.salt+o.pw)}}
 async function mDec(v,pw){const key=await mKey(pw,v.salt),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(v.iv)},key,ub64(v.ct));return{key,data:JSON.parse(new TextDecoder().decode(pt))}}
 const mLocal=()=>{try{return JSON.parse(localStorage.getItem('cpad_memo')||'{}')}catch(e){return{}}};
-async function mLoad(){try{const r=await fetch(MAPI,{headers:{'x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||'')},cache:'no-store'});if(r.status==403){MM.srv=true;ADM.pw=null;try{sessionStorage.removeItem('cpad_admpw')}catch(x){}return{}}if(r.ok&&(r.headers.get('content-type')||'').includes('json')){MM.srv=true;return(await r.json()).docs||{}}}catch(e){}MM.srv=false;return mLocal()}
+async function mLoad(){try{const r=await fetch(MAPI,{headers:{'x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||'')},cache:'no-store'});if(r.status==403){MM.srv=true;ADM.pw=null;try{localStorage.removeItem('cpad_admpw'),sessionStorage.removeItem('cpad_admpw')}catch(x){}return{}}if(r.ok&&(r.headers.get('content-type')||'').includes('json')){MM.srv=true;return(await r.json()).docs||{}}}catch(e){}MM.srv=false;return mLocal()}
 async function mPut(id,doc,pw){
   if(MM.srv){const r=await fetch(MAPI,{method:'PUT',headers:{'content-type':'application/json','x-team-key':KEY(),'x-vault-key':encodeURIComponent(pw||''),'x-admin-key':encodeURIComponent(ADM.pw||'')},body:JSON.stringify({id,doc})});
     if(r.status==403)throw{code:'vault'};if(!r.ok)throw{code:'net'};return}
@@ -1505,7 +1506,7 @@ async function mFlush(){const o=MM.open;if(!o||!o.dirty)return;if(o.saving){clea
   o.saving=0}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='hidden')mFlush()});
 /* 30분 동안 손대지 않으면 자동 잠금 */
-setInterval(()=>{if(MM.open&&Date.now()-MM.idle>30*60e3){mFlush().finally(()=>{MM.open=null;MM.sel=null;MM.msg='30분 동안 사용하지 않아 잠갔습니다.';mRe()})}},30e3);
+setInterval(()=>{if(MM.open&&!localStorage.getItem('cpad_mm_'+MM.open.id)&&Date.now()-MM.idle>30*60e3){mFlush().finally(()=>{MM.open=null;MM.sel=null;MM.msg='30분 동안 사용하지 않아 잠갔습니다.';mRe()})}},30e3);
 ['input','click','keydown'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest&&e.target.closest('#t-memo'))MM.idle=Date.now()},true));
 
 /* 표 계산: = 로 시작하는 수식 */
@@ -1575,7 +1576,7 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;
       <input class="t" type="password" id="mmadm" placeholder="관리자 비밀번호" autocomplete="current-password"><div class="row"><button class="b p" id="mmadmgo">열기</button></div><div class="dn" id="mmadmm"></div></div></div>`;
     const f=$('#mmadm');if(f&&tab=='memo')f.focus();return}
   if(!MM.open){
-    if(MM.list==null){el.innerHTML='<div class="box"><div class="pad note">불러오는 중…</div></div>';mLoad().then(l=>{MM.list=l;mRe()});return}
+    if(MM.list==null){el.innerHTML='<div class="box"><div class="pad note">불러오는 중…</div></div>';mLoad().then(l=>{MM.list=l;let id=null,pw=null;try{id=localStorage.getItem('cpad_mm_last');pw=id&&l[id]?localStorage.getItem('cpad_mm_'+id):null}catch(e){}if(pw&&!MM.noAuto){el.innerHTML='<div class="box"><div class="pad note">회의록 여는 중…</div></div>';mOpen(id,pw)}else mRe()});return}
     const ids=Object.keys(MM.list).sort((a,b)=>(MM.list[b].ts||0)-(MM.list[a].ts||0));
     el.innerHTML=`<div class="grid2"><div class="box"><h3>회의록 폴더 <small>폴더마다 따로 비밀번호 · 내용은 이 기기에서 암호화된 뒤 저장되어 관리자도 비밀번호 없이는 볼 수 없습니다</small></h3><div class="pad" style="display:grid;gap:8px">
       ${ids.map(id=>{const v=MM.list[id];return MM.pick==id?`<div class="mmv on"><b>${esc(v.name||'이름 없음')}</b><div class="row" style="gap:6px;margin-top:8px"><input class="t" type="password" id="mmpw" placeholder="비밀번호" autocomplete="current-password" style="flex:1"><button class="b p" id="mmgo">열기</button><button class="b" data-mvx>취소</button></div>${MM.msg?`<div class="dn" style="margin-top:6px">${esc(MM.msg)}</div>`:''}</div>`
@@ -1589,7 +1590,7 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;
       <div class="row"><button class="b p" id="mmmk">만들기</button></div><div id="mmnm"></div>
       <p class="note" style="margin:0">비밀번호를 잊으면 누구도(관리자 포함) 열거나 되살릴 수 없습니다. 꼭 따로 적어 두세요.</p></div></div></div>`;
     const f=$('#mmpw');if(f)f.focus();return}
-  const o=MM.open,D=o.data,doc=mDoc();
+  const o=MM.open,D=o.data,doc=mDoc();try{if(MM.sel)localStorage.setItem('cpad_mm_doc_'+o.id,MM.sel)}catch(x){}
   const side=D.folders.map((f,fi)=>{const L=D.docs.filter(d=>d.f==f).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.ts||0)-(a.ts||0));
     return`<div class="mmf"><div class="row" style="gap:4px;flex-wrap:nowrap"><input class="t mmfn" data-fn="${fi}" value="${esc(f)}" aria-label="폴더 이름">${L.length?'':`<button class="b s" data-fdel="${fi}" title="빈 폴더 삭제">삭제</button>`}</div>
       <div class="row" style="gap:4px;margin:4px 0"><button class="b s" data-nd="note" data-f="${fi}">+ 메모</button><button class="b s" data-nd="sheet" data-f="${fi}">+ 표</button><button class="b s p" data-xin="${fi}" title="엑셀 파일을 양식·수식·그림 그대로 새 표로">+ 엑셀 불러오기</button></div>
@@ -1605,11 +1606,12 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;
       for(let r=1;r<=R;r++){g+=`<tr><th class="rn">${r}</th>`;for(let c=1;c<=K;c++){const ref=colS(c)+r;if(cov[ref])continue;const raw=C[ref],v=calc.val(ref),isF=raw!=null&&String(raw)[0]=='=',sp=anc[ref],y=ST[ref];
         g+=`<td${sp?` colspan="${sp[0]}" rowspan="${sp[1]}"`:''}${y?` style="${mTdSt(y)}"`:''}><input data-c="${ref}" value="${esc(raw==null||raw===''?'':mFmt(v,y))}" class="${typeof v=='number'?'num':''} ${typeof v=='number'&&v<0?'neg':''} ${isF?'fx':''} ${v instanceof FE?'err':''}"${y?` style="${mInSt(y)}"`:''} spellcheck="false" autocomplete="off"></td>`}g+='</tr>'}
       ed=`<div class="pad">${head}<div class="mmbar"><b id="mmref">${MM.cell||'A1'}</b><input class="t" id="mmfx" placeholder="값 또는 수식 (= 로 시작)" value="${esc(MM.cell&&C[MM.cell]||'')}" spellcheck="false"></div>
-        <div class="scroll mmgw"><table class="mmgrid${Wd?' fw':''}">${g}</table></div>
-        <div class="row" style="gap:6px;margin-top:8px"><button class="b s" id="mmxin" title="엑셀 파일의 첫 시트를 서식·병합·수식 그대로 새 표로 불러옵니다">엑셀 불러오기</button><button class="b s" id="mmxout">엑셀로 내려받기</button><button class="b s" id="mmdup" title="이 표를 양식 그대로 복사해 새 회의 자료로">이 양식 복사</button><button class="b s" id="mmclr">값만 비우기</button><button class="b s" id="mmrow">행 10개 추가</button><button class="b s" id="mmcol">열 추가</button><span class="note">수식은 = 로 시작 · 수식 치는 중 다른 칸을 누르면 그 칸 주소가 들어감(Shift+클릭 = 범위) · SUM AVERAGE MIN MAX COUNT ROUND IF SUMIF IFERROR · + − * / ^ & · 예) =SUM(B2:B10) · =B2*C2 · =ROUND(D2/E2*100,1) · Enter 아래 칸 · 방향키 이동</span></div></div>`}}
-  el.innerHTML=`<div class="box"><h3>${esc(o.name)} <small>열림 · 30분 동안 쓰지 않으면 자동으로 잠김</small><span style="flex:1"></span><span class="note" id="mmst">${esc(MM.st)}</span>
+        <div class="scroll mmgw" style="zoom:${MM.zoom||1}"><table class="mmgrid${Wd?' fw':''}">${g}</table></div>
+        <div class="row" style="gap:6px;margin-top:8px"><button class="b s p" id="mmfull" type="button">${$('#mm')&&$('#mm').classList.contains('mmfs')?'✕ 회의 화면 닫기':'⛶ 회의 화면 (전체 화면)'}</button><button class="b s" id="mmzo" type="button" title="작게">－</button><span class="note" id="mmzv">${Math.round((MM.zoom||1)*100)}%</span><button class="b s" id="mmzi" type="button" title="크게">＋</button><button class="b s" id="mmxin" title="엑셀 파일의 첫 시트를 서식·병합·수식 그대로 새 표로 불러옵니다">엑셀 불러오기</button><button class="b s" id="mmxout">엑셀로 내려받기</button><button class="b s" id="mmdup" title="이 표를 양식 그대로 복사해 새 회의 자료로">이 양식 복사</button><button class="b s" id="mmclr">값만 비우기</button><button class="b s" id="mmrow">행 10개 추가</button><button class="b s" id="mmcol">열 추가</button><span class="note">수식은 = 로 시작 · 수식 치는 중 다른 칸을 누르면 그 칸 주소가 들어감(Shift+클릭 = 범위) · SUM AVERAGE MIN MAX COUNT ROUND IF SUMIF IFERROR · + − * / ^ & · 예) =SUM(B2:B10) · =B2*C2 · =ROUND(D2/E2*100,1) · Enter 아래 칸 · 방향키 이동</span></div></div>`}}
+  el.innerHTML=`<div class="box"><h3>${esc(o.name)} <small>열림 · 이 PC에서는 잠그기를 누를 때까지 비밀번호 없이 바로 열림</small><span style="flex:1"></span><span class="note" id="mmst">${esc(MM.st)}</span>
       <button class="b s" id="mmpwc">비밀번호 변경</button><button class="b s r" id="mmvdel">폴더 전체 삭제</button><button class="b s p" id="mmlock">잠그기</button></h3>
     <div id="mmpwf"></div><div class="mm"><aside>${side}<button class="b s" id="mmaddf" style="margin-top:6px">+ 폴더 추가</button></aside><div class="mmed">${ed}</div></div><input type="file" id="mmxf" accept=".xlsx" hidden></div>`;requestAnimationFrame(mPlaceImgs)}
+document.addEventListener('fullscreenchange',()=>{const m=$('#mm');if(!document.fullscreenElement&&m&&m.classList.contains('mmfs')){m.classList.remove('mmfs');const b=$('#mmfull');if(b)b.textContent='⛶ 회의 화면 (전체 화면)';requestAnimationFrame(mPlaceImgs)}});
 /* 표 안 그림: 엑셀에서 불러온 위치(시작 칸 ~ 끝 칸)에 겹쳐 보여 줌 */
 function mPlaceImgs(){const d=mDoc(),gw=$('#mm .mmgw');if(!d||d.t!='sheet'||!gw)return;gw.querySelectorAll('.mmimg').forEach(x=>x.remove());if(!(d.img||[]).length)return;gw.style.position='relative';
   const hd=[...gw.querySelectorAll('tr:first-child th')],rows=[...gw.querySelectorAll('tr')],cx=c=>{const t=hd[Math.min(c,hd.length-1)];return t?t.offsetLeft+(c>=hd.length?t.offsetWidth:0):0},ry=r=>{const t=rows[Math.min(r,rows.length-1)];return t?t.offsetTop+(r>=rows.length?t.offsetHeight:0):0};
@@ -1667,10 +1669,15 @@ function mRefresh(){const doc=mDoc();if(!doc||doc.t!='sheet')return;const calc=s
     i.className=`${typeof v=='number'?'num':''} ${typeof v=='number'&&v<0?'neg':''} ${raw!=null&&String(raw)[0]=='='?'fx':''} ${v instanceof FE?'err':''}`})}
 async function mOpen(id,pw){const L=await mLoad();MM.list=L;const v=L[id];if(!v){MM.msg='폴더를 찾지 못했습니다.';MM.pick=null;return mRe()}
   try{const{key,data}=await mDec(v,pw);data.folders=data.folders&&data.folders.length?data.folders:['회의록'];data.docs=data.docs||[];
-    MM.open={id,name:v.name,salt:v.salt,pw,key,data};MM.pick=null;MM.msg='';MM.sel=null;MM.cell=null;MM.idle=Date.now();mSt('열림');mRe()}
-  catch(e){MM.msg='비밀번호가 맞지 않습니다.';mRe()}}
+    MM.open={id,name:v.name,salt:v.salt,pw,key,data};MM.pick=null;MM.msg='';MM.sel=mLast(id)||null;MM.cell=null;MM.idle=Date.now();mRem(id,pw);mSt('열림');mRe()}
+  catch(e){mRem(id,null);MM.msg='비밀번호가 맞지 않습니다.';mRe()}}
+/* 이 PC에서 폴더 비밀번호 기억 → 다음에 회의록 탭을 열면 바로 열림 (잠그기 누르면 잊음) */
+function mRem(id,pw){try{if(pw){localStorage.setItem('cpad_mm_'+id,pw);localStorage.setItem('cpad_mm_last',id)}else localStorage.removeItem('cpad_mm_'+id)}catch(e){}}
+const mLast=id=>{try{return localStorage.getItem('cpad_mm_doc_'+id)}catch(e){return null}};
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!t.closest('#t-memo'))return;const o=MM.open;
-  if(t.id=='mmadmgo'){const pw=$('#mmadm').value;if(!pw)return;t.disabled=true;const r=await admCall('check',{pw});if(r&&r.ok){ADM.pw=pw;try{sessionStorage.setItem('cpad_admpw',pw)}catch(x){}MM.list=null;mRe()}else{t.disabled=false;$('#mmadmm').textContent='비밀번호가 맞지 않습니다.'}return}
+  if(t.id=='mmadmgo'){const pw=$('#mmadm').value;if(!pw)return;t.disabled=true;const r=await admCall('check',{pw});if(r&&r.ok){ADM.pw=pw;try{localStorage.setItem('cpad_admpw',pw)}catch(x){}MM.list=null;mRe()}else{t.disabled=false;$('#mmadmm').textContent='비밀번호가 맞지 않습니다.'}return}
+  if(t.id=='mmfull'){const b=t.closest('#mm');const on=!b.classList.contains('mmfs');b.classList.toggle('mmfs',on);try{if(on&&b.requestFullscreen)await b.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(x){}t.textContent=on?'✕ 회의 화면 닫기':'⛶ 회의 화면 (전체 화면)';requestAnimationFrame(mPlaceImgs);return}
+  if(t.id=='mmzi'||t.id=='mmzo'){MM.zoom=Math.min(2,Math.max(.4,Math.round(((MM.zoom||1)+(t.id=='mmzi'?.1:-.1))*10)/10));const g=$('#mm .mmgw');if(g)g.style.zoom=MM.zoom;$('#mmzv').textContent=Math.round(MM.zoom*100)+'%';requestAnimationFrame(mPlaceImgs);return}
   if(t.id=='mmxin'){MM.xf=(mDoc()||{}).f;$('#mmxf').click();return}
   if(t.dataset.xin!=null){MM.xf=o&&o.data.folders[+t.dataset.xin];$('#mmxf').click();return}
   if(t.id=='mmxout'){const d=mDoc();if(d)mXlsxOut(d,t);return}
@@ -1684,12 +1691,12 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.id=='mmmk'){const nm=$('#mmn').value.trim(),a=$('#mmn1').value,b=$('#mmn2').value,m=$('#mmnm');
     if(!nm){m.innerHTML='<span class="dn">폴더 이름을 적어 주세요.</span>';return}if(a.length<4){m.innerHTML='<span class="dn">비밀번호는 4자 이상으로 정해 주세요.</span>';return}if(a!==b){m.innerHTML='<span class="dn">두 비밀번호가 다릅니다.</span>';return}
     t.disabled=true;const id=mid('v'),salt=b64(crypto.getRandomValues(new Uint8Array(16))),key=await mKey(a,salt),data={folders:['회의록'],docs:[]};
-    MM.open={id,name:nm,salt,pw:a,key,data};try{await mPut(id,await mEnc(MM.open),a);MM.list=null;MM.st='만들었습니다';MM.idle=Date.now();mRe()}catch(x){MM.open=null;m.innerHTML='<span class="dn">만들지 못했습니다. 다시 시도해 주세요.</span>';t.disabled=false}}
+    MM.open={id,name:nm,salt,pw:a,key,data};try{await mPut(id,await mEnc(MM.open),a);mRem(id,a);MM.list=null;MM.st='만들었습니다';MM.idle=Date.now();mRe()}catch(x){MM.open=null;m.innerHTML='<span class="dn">만들지 못했습니다. 다시 시도해 주세요.</span>';t.disabled=false}}
   if(!o)return;
-  if(t.id=='mmlock'){await mFlush();MM.open=null;MM.sel=null;MM.list=null;MM.msg='잠갔습니다.';mRe()}
+  if(t.id=='mmlock'){await mFlush();mRem(o.id,null);MM.noAuto=1;MM.open=null;MM.sel=null;MM.list=null;MM.msg='잠갔습니다.';mRe()}
   if(t.dataset.nd){const f=o.data.folders[+t.dataset.f],d={id:mid('d'),f,t:t.dataset.nd,title:'',date:TODAY,ts:Date.now()};if(d.t=='sheet'){d.cells={};d.rows=30;d.cols=8}else d.body='';
     o.data.docs.push(d);MM.sel=d.id;MM.cell=null;mSave();mRe();const x=$('#mm [data-mf="title"]');if(x)x.focus()}
-  if(t.dataset.md){await Promise.resolve();MM.sel=t.dataset.md;MM.cell=null;mRe()}
+  if(t.dataset.md){await Promise.resolve();MM.sel=t.dataset.md;try{localStorage.setItem('cpad_mm_doc_'+o.id,MM.sel)}catch(x){}MM.cell=null;mRe()}
   if(t.id=='mmaddf'){let k=1,nm='새 폴더';while(o.data.folders.includes(nm))nm='새 폴더 '+(++k);o.data.folders.push(nm);mSave();mRe();const x=$$('#mm .mmfn');x[x.length-1].focus();x[x.length-1].select()}
   if(t.dataset.fdel){const f=o.data.folders[+t.dataset.fdel];if(o.data.docs.some(d=>d.f==f))return;o.data.folders.splice(+t.dataset.fdel,1);if(!o.data.folders.length)o.data.folders.push('회의록');mSave();mRe()}
   if(t.id=='mmddel'){if(!t.dataset.a){t.dataset.a=1;t.textContent='한 번 더 누르면 삭제';return}o.data.docs=o.data.docs.filter(d=>d.id!=MM.sel);MM.sel=null;mSave();mRe()}
@@ -1698,7 +1705,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.id=='mmpwc'){$('#mmpwf').innerHTML=`<div class="pad row" style="gap:6px;border-bottom:1px solid var(--line)"><input class="t" type="password" id="mmc1" placeholder="새 비밀번호 (4자 이상)" autocomplete="new-password"><input class="t" type="password" id="mmc2" placeholder="새 비밀번호 확인" autocomplete="new-password"><button class="b p s" id="mmcgo">바꾸기</button><span id="mmcm"></span></div>`;$('#mmc1').focus()}
   if(t.id=='mmcgo'){const a=$('#mmc1').value,b=$('#mmc2').value,m=$('#mmcm');if(a.length<4){m.innerHTML='<span class="dn">4자 이상</span>';return}if(a!==b){m.innerHTML='<span class="dn">두 비밀번호가 다릅니다</span>';return}
     await mFlush();const old=o.pw,salt=b64(crypto.getRandomValues(new Uint8Array(16))),key=await mKey(a,salt),N={...o,salt,key,pw:a};
-    try{await mPut(o.id,await mEnc(N),old);Object.assign(o,{salt,key,pw:a});$('#mmpwf').innerHTML='<div class="msg" style="margin:0">비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 여세요.</div>'}catch(x){m.innerHTML='<span class="dn">바꾸지 못했습니다</span>'}}
+    try{await mPut(o.id,await mEnc(N),old);Object.assign(o,{salt,key,pw:a});mRem(o.id,a);$('#mmpwf').innerHTML='<div class="msg" style="margin:0">비밀번호를 바꿨습니다. 다음부터 새 비밀번호로 여세요.</div>'}catch(x){m.innerHTML='<span class="dn">바꾸지 못했습니다</span>'}}
   if(t.id=='mmvdel'){if(!t.dataset.a){t.dataset.a=1;t.textContent='정말 삭제? 한 번 더 (되살릴 수 없음)';return}
     try{await mPut(o.id,null,o.pw);clearTimeout(mSave.t);MM.open=null;MM.sel=null;MM.list=null;MM.msg='폴더를 삭제했습니다.';mRe()}catch(x){mSt('삭제하지 못했습니다')}}});
 document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#mm')||!MM.open)return;const d=mDoc();
@@ -1853,7 +1860,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261130-161628';
+const BUILD='20261130-162122';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);

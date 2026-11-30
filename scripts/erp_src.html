@@ -102,7 +102,7 @@ const KEY=()=>{try{return localStorage.getItem('cpad_key')||''}catch(e){return''
 
 /* ===== 상태 ===== */
 const D={keys:[],cfg:{},s:{},p:{},t:{}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
-const ADM={pw:null};try{ADM.pw=sessionStorage.getItem('cpad_admpw')}catch(e){}
+const ADM={pw:null};try{ADM.pw=localStorage.getItem('cpad_admpw')||sessionStorage.getItem('cpad_admpw')}catch(e){}
 const st=t=>$('#st').textContent=t;
 async function api(q,opt){const r=await fetch(API+q,{cache:'no-store',...opt,headers:{'content-type':'application/json','x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||''),...(opt&&opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error||r.status),{j,status:r.status});return j}
 async function load(){st('불러오는 중…');
@@ -380,11 +380,11 @@ async function upFiles(files){if(!files.length||UP.busy)return;UP.busy=true;rUp(
 /* ===== 관리자 ===== */
 function dlg(html){$('#dlg').innerHTML=`<div class="admdlg" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`;$('#dlg [data-close]')&&($('#dlg [data-close]').onclick=closeDlg);const i=$('#dlg input');i&&i.focus()}
 const closeDlg=()=>$('#dlg').innerHTML='';
-function admDlg(){if(ADM.pw){ADM.pw=null;try{sessionStorage.removeItem('cpad_admpw')}catch(e){}render();return}
+function admDlg(){if(ADM.pw){ADM.pw=null;try{localStorage.removeItem('cpad_admpw'),sessionStorage.removeItem('cpad_admpw')}catch(e){}render();return}
   dlg(`<h3>관리자</h3><div class="pad" style="display:grid;gap:10px"><label class="note">관리자 비밀번호 (광고 장부와 같음)<input class="t" type="password" id="apw" autocomplete="current-password"></label><div class="note dn" id="amsg"></div>
   <div style="display:flex;gap:8px"><button class="b p" id="ago" type="button">열기</button><button class="b" data-close type="button">닫기</button></div></div>`);
   const go=async()=>{const pw=$('#apw').value;if(!pw)return;try{const r=await fetch('/api/store?admin=check',{method:'POST',headers:{'content-type':'application/json','x-team-key':KEY()},body:JSON.stringify({pw})}).then(r=>r.json());
-    if(r&&r.ok){ADM.pw=pw;try{sessionStorage.setItem('cpad_admpw',pw)}catch(e){}closeDlg();render()}else{const s=await fetch('/api/store?admin=status').then(r=>r.json()).catch(()=>({}));$('#amsg').textContent=s.set?'비밀번호가 맞지 않습니다.':'관리자 비밀번호가 아직 없습니다. 쿠팡 광고 장부 › 설정 탭에서 먼저 만드세요.'}}catch(e){$('#amsg').textContent='확인하지 못했습니다.'}};
+    if(r&&r.ok){ADM.pw=pw;try{localStorage.setItem('cpad_admpw',pw)}catch(e){}closeDlg();render()}else{const s=await fetch('/api/store?admin=status').then(r=>r.json()).catch(()=>({}));$('#amsg').textContent=s.set?'비밀번호가 맞지 않습니다.':'관리자 비밀번호가 아직 없습니다. 쿠팡 광고 장부 › 설정 탭에서 먼저 만드세요.'}}catch(e){$('#amsg').textContent='확인하지 못했습니다.'}};
   $('#ago').onclick=go;$('#apw').onkeydown=e=>{if(e.key=='Enter')go()};
   $('#dlg .admdlg').onclick=e=>{if(e.target.classList.contains('admdlg'))closeDlg()}}
 $('#admbtn').onclick=admDlg;
