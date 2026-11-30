@@ -1577,7 +1577,7 @@ function sheetCalc(cells){const memo={},stk=new Set(),ast={};
 const fmtV=v=>v==null?'':v instanceof FE?v.m:typeof v=='boolean'?(v?'TRUE':'FALSE'):typeof v=='number'?(isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<1&&v!==0?4:2}):'#NUM'):String(v);
 
 /* 화면 */
-function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;document.body.classList.toggle('tmemo',tab=='memo');{const mb=document.querySelector('.bar:not(#keybar)');if(mb)mb.hidden=tab=='memo'}
+function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;{const og=$('#mm .mmgw');MM.keep=og&&MM.keepDoc==MM.sel?{t:og.scrollTop,l:og.scrollLeft,y:scrollY}:{y:scrollY};MM.keepDoc=MM.sel}document.body.classList.toggle('tmemo',tab=='memo');{const mb=document.querySelector('.bar:not(#keybar)');if(mb)mb.hidden=tab=='memo'}
   if(!ADM.pw){if(MM.open){clearTimeout(mSave.t);MM.open=null;MM.sel=null}MM.list=null;
     el.innerHTML=`<div class="box" style="max-width:480px"><h3>회의록 · 관리자 전용</h3><div class="pad" style="display:grid;gap:10px"><p style="margin:0">회의록 탭은 대표 관리자만 쓸 수 있습니다. 관리자 비밀번호를 넣어 여세요.</p>
       <input class="t" type="password" id="mmadm" placeholder="관리자 비밀번호" autocomplete="current-password"><div class="row"><button class="b p" id="mmadmgo">열기</button></div><div class="dn" id="mmadmm"></div></div></div>`;
@@ -1620,7 +1620,7 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;document.body.c
         <div class="row" style="gap:6px;margin-top:8px"><button class="b s" id="mmxin" title="엑셀 파일의 첫 시트를 서식·병합·수식 그대로 새 표로 불러옵니다">엑셀 불러오기</button><button class="b s" id="mmxout">엑셀로 내려받기</button><button class="b s" id="mmdup" title="이 표를 양식 그대로 복사해 새 회의 자료로">이 양식 복사</button><button class="b s" id="mmclr">값만 비우기</button><button class="b s p" data-op="img" type="button">🖼 그림 넣기</button><button class="b s" id="mmrow">행 10개 추가</button><button class="b s" id="mmcol">열 추가</button><span class="note">수식은 = 로 시작 · 수식 치는 중 다른 칸을 누르면 그 칸 주소가 들어감(Shift+클릭 = 범위) · SUM AVERAGE MIN MAX COUNT ROUND IF SUMIF IFERROR · + − * / ^ & · 예) =SUM(B2:B10) · =B2*C2 · =ROUND(D2/E2*100,1) · Enter 아래 칸 · 방향키 이동</span></div></div>`}}
   el.innerHTML=`<div class="box"><h3>${esc(o.name)} <small>열림 · 이 PC에서는 잠그기를 누를 때까지 비밀번호 없이 바로 열림</small><span style="flex:1"></span><span class="note" id="mmst">${esc(MM.st)}</span>
       <button class="b s" id="mmpwc">비밀번호 변경</button><button class="b s r" id="mmvdel">폴더 전체 삭제</button><button class="b s p" id="mmlock">잠그기</button></h3>
-    <div id="mmpwf"></div>${mBar(D,doc)}<div class="mmed">${ed}</div><input type="file" id="mmxf" accept=".xlsx" hidden><input type="file" id="mmimgf" accept="image/*" multiple hidden></div>`;requestAnimationFrame(mPlaceImgs)}
+    <div id="mmpwf"></div>${mBar(D,doc)}<div class="mmed">${ed}</div><input type="file" id="mmxf" accept=".xlsx" hidden><input type="file" id="mmimgf" accept="image/*" multiple hidden></div>`;{const k=MM.keep||{},ng=$('#mm .mmgw');if(ng&&k.t!=null){ng.scrollTop=k.t;ng.scrollLeft=k.l}if(k.y!=null)scrollTo(0,k.y);if(MM.refocus&&MM.cell){const i=$(`#mm input[data-c="${MM.cell}"]`);if(i)i.focus({preventScroll:true})}MM.refocus=0}requestAnimationFrame(mPlaceImgs)}
 document.addEventListener('fullscreenchange',()=>{const m=$('#mm');if(!document.fullscreenElement&&m&&m.classList.contains('mmfs')){m.classList.remove('mmfs');const b=$('#mmfull');if(b)b.textContent='⛶ 회의 화면 (크게 보기)';requestAnimationFrame(mPlaceImgs)}});
 /* 표 안 그림: 엑셀에서 불러온 위치(시작 칸 ~ 끝 칸)에 겹쳐 보여 줌 */
 function mPlaceImgs(){const d=mDoc(),gw=$('#mm .mmgw');if(!d||d.t!='sheet'||!gw)return;gw.querySelectorAll('.mmimg').forEach(x=>x.remove());gw.style.position='relative';if(!(d.img||[]).length){mPaint();return}
@@ -1702,7 +1702,7 @@ function mRange(){const a=mRC(MM.sa||MM.cell||'A1'),b=mRC(MM.sb||MM.sa||MM.cell|
 function mRefs(R){const o=[];for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++)o.push(colS(c)+r);return o}
 function mPaint(){$$('#mm td.rs').forEach(x=>x.classList.remove('rs'));if(!MM.sa)return;const R=mRange();if(R.c1==R.c2&&R.r1==R.r2)return;mRefs(R).forEach(ref=>{const i=$(`#mm input[data-c="${ref}"]`);if(i)i.parentElement.classList.add('rs')})}
 const MU=[];function mSnap(){const d=mDoc();if(!d)return;MU.push({id:d.id,cells:{...d.cells},st:JSON.parse(JSON.stringify(d.st||{})),mg:[...(d.mg||[])],img:(d.img||[]).map(x=>({...x})),w:{...(d.w||{})},rows:d.rows,cols:d.cols});if(MU.length>40)MU.shift()}
-function mUndo(){const d=mDoc();for(let i=MU.length-1;i>=0;i--){if(MU[i].id!=d.id)continue;const u=MU.splice(i,1)[0];Object.assign(d,{cells:u.cells,st:u.st,mg:u.mg,img:u.img,w:u.w,rows:u.rows,cols:u.cols});mSave();mRe();mSt('되돌렸습니다');return}mSt('되돌릴 것이 없습니다')}
+function mUndo(){const d=mDoc();for(let i=MU.length-1;i>=0;i--){if(MU[i].id!=d.id)continue;const u=MU.splice(i,1)[0];Object.assign(d,{cells:u.cells,st:u.st,mg:u.mg,img:u.img,w:u.w,rows:u.rows,cols:u.cols});MM.refocus=1;mSave();mRe();mSt('되돌렸습니다');return}mSt('되돌릴 것이 없습니다')}
 /* 행·열 밀기: 칸 주소(값·서식·병합·그림·수식 안 주소) 이동 */
 function mShift(d,axis,at,n){const mv=ref=>{const[c,r]=mRC(ref);if(axis=='r'){if(r>=at)return n<0&&r<at-n?null:colS(c)+(r+n)}else{if(c>=at)return n<0&&c<at-n?null:colS(c+n)+r}return ref};
   const re=/(\$?)([A-Z]{1,2})(\$?)(\d+)/g,fx=v=>typeof v=='string'&&v[0]=='='?v.replace(re,(all,d1,cc,d2,rr)=>{const nr=mv(cc+rr);return nr?d1+nr.replace(/^([A-Z]+)/,'$1'+d2):'#REF!'}):v;
@@ -1727,7 +1727,7 @@ function mOp(op){const d=mDoc();if(!d||d.t!='sheet')return;const R=mRange(),refs
   if(op=='nobd'){refs.forEach(k=>{const y={...(d.st[k]||{})};delete y.bd;d.st[k]=y})}
   if(op=='pct'||op=='num'||op=='gen'){refs.forEach(k=>{const y={...(d.st[k]||{})};if(op=='gen')delete y.nf;else y.nf=op=='pct'?'0%':'#,##0';d.st[k]=y})}
   if(op=='img'){MM.imgAt=colS(R.c1)+R.r1;$('#mmimgf').click();return}
-  d.ts=Date.now();mSave();mRe()}
+  d.ts=Date.now();MM.refocus=1;mSave();mRe()}
 function mMenu(x,y){let m=$('#mmctx');if(m)m.remove();m=document.createElement('div');m.id='mmctx';
   const it=(op,l,k)=>`<button type="button" data-op="${op}">${l}${k?`<small>${k}</small>`:''}</button>`;
   m.innerHTML=it('clr','내용 지우기','Delete')+it('fmt','서식 지우기')+it('all','모두 지우기')+'<hr>'+it('rowins','위에 행 삽입')+it('rowdel','행 삭제')+it('colins','왼쪽에 열 삽입')+it('coldel','열 삭제')+'<hr>'+it('merge','셀 병합')+it('unmerge','병합 해제')+it('bold','굵게','Ctrl+B')+
@@ -1764,7 +1764,7 @@ document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches
   const own=MM.clip&&txt&&txt.split('\n').length==MM.clip.R.r2-MM.clip.R.r1+1;if(!own&&!/[\t\n]/.test(txt.replace(/\n$/,'')))return;e.preventDefault();mSnap();const[c0,r0]=mRC(t.dataset.c);
   if(own){const R=MM.clip.R;let i=0;for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++,i++){const k=colS(c0+c-R.c1)+(r0+r-R.r1),v=MM.clip.cells[i];if(v==null||v==='')delete d.cells[k];else d.cells[k]=String(v)[0]=='='?mShiftF(String(v),c0-R.c1,r0-R.r1):v;if(MM.clip.st[i]){d.st=d.st||{};d.st[k]=MM.clip.st[i]}}}
   else txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').forEach((line,ri)=>line.split('\t').forEach((v,ci)=>{const k=colS(c0+ci)+(r0+ri);if(v==='')delete d.cells[k];else d.cells[k]=v.trim()}));
-  d.ts=Date.now();mSave();mRe();mSt('붙여넣었습니다')},true);
+  d.ts=Date.now();MM.refocus=1;mSave();mRe();mSt('붙여넣었습니다')},true);
 const mShiftF=(f,dc,dr)=>f.replace(/(\$?)([A-Z]{1,2})(\$?)(\d+)/g,(all,d1,cc,d2,rr)=>d1+(d1?cc:colS(Math.max(1,colN(cc)+dc)))+d2+(d2?rr:Math.max(1,+rr+dr)));
 /* 그림 넣기: 파일 고르기 · 끌어다 놓기 (원본 그대로, 4MB·2400px 넘을 때만 줄임 · PNG는 PNG로) */
 function mImgData(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>{const src=r.result;const im=new Image();im.onload=()=>{const k=Math.min(1,2400/Math.max(im.width,im.height));if(k>=1&&f.size<4e6)return ok({src,w:im.width,h:im.height});const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok({src:/png|gif|webp/.test(f.type)?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.92),w:c.width,h:c.height})};im.onerror=()=>ok({src,w:400,h:300});im.src=src};r.readAsDataURL(f)})}
@@ -1969,7 +1969,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261130-164642';
+const BUILD='20261130-164940';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
