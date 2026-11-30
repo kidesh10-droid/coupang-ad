@@ -124,6 +124,7 @@ table.xl th.hl{background:light-dark(#fff59d,#4a4520)!important;color:light-dark
 .upguide{border:1px solid var(--red);border-left:4px solid var(--red);padding:10px 12px;color:var(--red);font-size:13px;line-height:1.6}.upguide table{margin:6px 0;border-collapse:collapse}.upguide th,.upguide td{border:1px solid light-dark(#f3c1c1,#5a2a2a);padding:3px 8px;text-align:left;color:var(--red)}.upguide code{font-size:12px;background:light-dark(#fff0f0,#2a1616);padding:0 3px}.upguide ul{margin:4px 0 0;padding-left:18px}
 .mmgrid input.pick{outline:2px dashed var(--blue);outline-offset:-2px}
 .mmgrid.fw{table-layout:fixed}
+body.tmemo main{max-width:none;padding:6px 8px 8px}body.tmemo #mm>.box{margin:0}body.tmemo .mmed>.pad{padding:8px}body.tmemo .mmgw{max-height:calc(100vh - 250px)}body.tmemo .mmgrid.fw{min-width:100%}
 .mmtb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--sub)}.mmtb input.t,.mmtb select{min-height:32px;font-size:14px}.mmfm{position:relative}.mmfm>summary{list-style:none;cursor:pointer}.mmfmp{position:absolute;z-index:20;top:36px;left:0;background:var(--panel);border:1px solid var(--line);padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:240px}#mm.mmfs .mmtb{display:none}
 .mmgrid.fw input{width:100%;min-width:0;padding:0 4px;height:20px;font-size:12px;line-height:20px}.mmgrid.fw th,.mmgrid.fw td{height:21px!important;line-height:20px}.mmgrid.fw td{overflow:visible!important;white-space:nowrap;border-color:light-dark(#e3e6ea,#2a313c)}.mmgrid.fw th{font-size:11px;padding:1px 4px;font-weight:500}.mmgrid.fw th.rn{min-width:30px}.mmgrid.fw input:focus{position:relative;z-index:3;min-width:160px}
 #mm.mmfs{position:fixed;inset:0;z-index:200;background:var(--bg);overflow:auto;padding:8px}#mm.mmfs .mm>aside{display:none}#mm.mmfs .mm{grid-template-columns:1fr!important}#mm.mmfs .mmgw{max-height:calc(100vh - 190px)}#mm.mmfs .box{margin:0}.mmgrid.fw input{width:100%;min-width:0}.mmgrid.fw td{overflow:hidden}
@@ -1396,7 +1397,7 @@ $('#rst').onclick=async e=>{const b=e.target;if(!ADM.pw){rAdm();return}if(!b.dat
 /* ---------- 공통 ---------- */
 function bar(){const ec=monthEC(cur),be=bepRoas();$('#bep').textContent=ec&&ec.tot.s?`${+cur.slice(5)}월 이카운트 이익률 ${P1(ec.tot.p/ec.tot.s*100)}`:be?`마진율 ${S.cfg.margin}% → 손익분기 ROAS ${P(be)}`:''}
 function renderAll(){FEE=null;bar();rCfg();({dash:rDash,wk:rWk,pw:rPa,pm:rPa,day:rDay,mon:rMon,item:rItem,up:rUp,cfg:rAdm,memo:()=>{if(MM.drawn!==MM.ver||!$('#mm').innerHTML)rMemo()}}[tab]||(()=>{}))()}
-function go(t){tab=t;{const mb=document.querySelector('.bar:not(#keybar)');if(mb)mb.hidden=t=='memo'}$$('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));$$('main>section').forEach(s=>s.hidden=s.id!='t-'+t);
+function go(t){tab=t;{const mb=document.querySelector('.bar:not(#keybar)');if(mb)mb.hidden=t=='memo';document.body.classList.toggle('tmemo',t=='memo')}$$('#nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));$$('main>section').forEach(s=>s.hidden=s.id!='t-'+t);
   try{localStorage.setItem(LK('cpad_tab'),t)}catch(e){}renderAll();if(location.hash.slice(1)!=t)history.replaceState(null,'','#'+t);scrollTo(0,0)}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 const setM=m=>{cur=m;$('#mp').value=m;renderAll()};
@@ -1572,7 +1573,7 @@ function sheetCalc(cells){const memo={},stk=new Set(),ast={};
 const fmtV=v=>v==null?'':v instanceof FE?v.m:typeof v=='boolean'?(v?'TRUE':'FALSE'):typeof v=='number'?(isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:Math.abs(v)<1&&v!==0?4:2}):'#NUM'):String(v);
 
 /* 화면 */
-function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;
+function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;document.body.classList.toggle('tmemo',tab=='memo');{const mb=document.querySelector('.bar:not(#keybar)');if(mb)mb.hidden=tab=='memo'}
   if(!ADM.pw){if(MM.open){clearTimeout(mSave.t);MM.open=null;MM.sel=null}MM.list=null;
     el.innerHTML=`<div class="box" style="max-width:480px"><h3>회의록 · 관리자 전용</h3><div class="pad" style="display:grid;gap:10px"><p style="margin:0">회의록 탭은 대표 관리자만 쓸 수 있습니다. 관리자 비밀번호를 넣어 여세요.</p>
       <input class="t" type="password" id="mmadm" placeholder="관리자 비밀번호" autocomplete="current-password"><div class="row"><button class="b p" id="mmadmgo">열기</button></div><div class="dn" id="mmadmm"></div></div></div>`;
@@ -1608,7 +1609,7 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;
       (doc.mg||[]).forEach(m=>{const q=m.match(/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/);if(!q)return;const c1=colN(q[1]),r1=+q[2],c2=colN(q[3]),r2=+q[4];anc[q[1]+q[2]]=[c2-c1+1,r2-r1+1];for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)if(r!=r1||c!=c1)cov[colS(c)+r]=1});
       let g=(Wd?`<colgroup><col style="width:40px">${Array.from({length:K},(_,c)=>`<col style="width:${Wd[colS(c+1)]||72}px">`).join('')}</colgroup>`:'')+`<tr><th class="rn"></th>${Array.from({length:K},(_,c)=>`<th>${colS(c+1)}</th>`).join('')}</tr>`;
       for(let r=1;r<=R;r++){g+=`<tr><th class="rn">${r}</th>`;for(let c=1;c<=K;c++){const ref=colS(c)+r;if(cov[ref])continue;const raw=C[ref],v=calc.val(ref),isF=raw!=null&&String(raw)[0]=='=',sp=anc[ref],y=ST[ref];
-        let ov='';if(Wd&&!sp&&raw!=null&&raw!==''&&typeof v!='number'&&!(y&&y.al&&y.al!='left')){let wsum=Wd[colS(c)]||72,k=c+1;for(;k<=K;k++){const r2=colS(k)+r,y2=ST[r2];if(cov[r2]||anc[r2]||(C[r2]!=null&&C[r2]!=='')||(y2&&y2.bg))break;wsum+=Wd[colS(k)]||72}if(k>c+1)ov=`width:${wsum}px;position:relative;z-index:1;`}
+        let ov='';if(Wd&&!sp&&raw!=null&&raw!==''&&typeof v!='number'&&!(y&&y.al&&y.al!='left')&&!(y&&y.bg)){let wsum=Wd[colS(c)]||72,k=c+1;for(;k<=K;k++){const r2=colS(k)+r,y2=ST[r2];if(cov[r2]||anc[r2]||(C[r2]!=null&&C[r2]!=='')||(y2&&y2.bg))break;wsum+=Wd[colS(k)]||72}if(k>c+1)ov=`width:${wsum}px;position:relative;z-index:1;`}
         g+=`<td${sp?` colspan="${sp[0]}" rowspan="${sp[1]}"`:''}${y?` style="${mTdSt(y)}"`:''}><input data-c="${ref}" value="${esc(raw==null||raw===''?'':mFmt(v,y))}" class="${typeof v=='number'?'num':''} ${typeof v=='number'&&v<0?'neg':''} ${isF?'fx':''} ${v instanceof FE?'err':''}"${y||ov?` style="${ov}${y?mInSt(y):''}"`:''} spellcheck="false" autocomplete="off"></td>`}g+='</tr>'}
       ed=`<div class="pad">${head}<div class="mmbar"><b id="mmref">${MM.cell||'A1'}</b><input class="t" id="mmfx" placeholder="값 또는 수식 (= 로 시작)" value="${esc(MM.cell&&C[MM.cell]||'')}" spellcheck="false"></div>
         <div class="scroll mmgw" style="zoom:${MM.zoom||1}"><table class="mmgrid${Wd?' fw':''}"${Wd?` style="width:${40+Array.from({length:K},(_,c)=>Wd[colS(c+1)]||72).reduce((x,y)=>x+y,0)}px"`:''}>${g}</table></div>
@@ -1880,7 +1881,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261130-162918';
+const BUILD='20261130-163106';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
