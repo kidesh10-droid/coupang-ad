@@ -176,7 +176,7 @@ td.w2 small{display:block;color:var(--mute);font-size:12px}
 <input type="file" id="fi" accept=".xlsx" multiple hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
-<script src="/sourcing/src_parse.js?v=20261130-094440"></script>
+<script src="/sourcing/src_parse.js?v=20261130-095716"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -233,14 +233,14 @@ function render(){const b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textC
     ${[['fee','수수료 %',100],['ad','광고비 %',100],['ship','배송비 원',1],['margin','마진 %',100],['extra','부대비(공장가의) %',100]].map(([k,l,mul])=>`<label>${l}<input class="t s" type="number" step="any" data-cf="${k}" data-mul="${mul}" value="${+(c[k]*mul).toFixed(2)}"></label>`).join('')}
     <button class="b s" id="cfr" type="button">기준 처음대로</button><span class="note">필요 최소 판매가 = (공장가 최저 × (1+부대비) + 배송비) ÷ (1 − 수수료 − 광고비 − 마진) · 이 기기에만 저장</span></div></details></div></div>
   ${body}
-  ${S.length>UI.show?`<div style="text-align:center;margin:20px 0"><button class="b p" id="more" type="button">이전 소싱 더보기 (${S.length-UI.show}회 남음)</button></div>`:`<p class="note" style="text-align:center;margin:20px 0">처음 소싱(${dlab(S[S.length-1].at)})까지 모두 보았습니다.</p>`}`;
+  ${S.length>UI.show?`<div id="more" class="note" style="text-align:center;margin:20px 0;padding:20px">이전 소싱 불러오는 중… (${S.length-UI.show}회 남음)</div>`:`<p class="note" style="text-align:center;margin:20px 0">처음 소싱(${dlab(S[S.length-1].at)})까지 모두 보았습니다.</p>`}`;
   $$('[data-band]').forEach(x=>x.onclick=()=>{UI.band=x.dataset.band;render()});$$('[data-vd]').forEach(x=>x.onclick=()=>{UI.vd=x.dataset.vd;render()});$$('[data-vw]').forEach(x=>x.onclick=()=>{UI.view=x.dataset.vw;render()});
   $('#sc').onchange=e=>{UI.cat=e.target.value;if(UI.cat)UI.show=S.length;render()};let tm;$('#sq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{UI.q=e.target.value.trim();if(UI.q)UI.show=S.length;render();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
   const sv=()=>{try{localStorage.setItem('src_cfg2',JSON.stringify(LC))}catch(e){}};
   $$('[data-cf]').forEach(i=>i.onchange=()=>{LC.cfg=LC.cfg||{};LC.cfg[i.dataset.cf]=(+i.value||0)/+i.dataset.mul;sv();render()});
   $$('[data-plan]').forEach(i=>i.onchange=()=>{LC.plans=LC.plans||{};LC.plans[i.dataset.plan]=+i.value||null;sv();render()});
   $('#cfr').onclick=()=>{LC={};sv();render()};
-  const mo=$('#more');if(mo)mo.onclick=()=>{UI.show+=2;render()};
+  if(window._io)window._io.disconnect();const mo=$('#more');if(mo&&'IntersectionObserver' in window){window._io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){window._io.disconnect();const y=scrollY;UI.show+=2;render();scrollTo(0,y)}},{rootMargin:'600px'});window._io.observe(mo)}else if(mo){mo.textContent='이전 소싱 더 보기';mo.style.cursor='pointer';mo.onclick=()=>{UI.show+=2;render()}}
   $$('[data-big]').forEach(i=>i.onclick=()=>{const v=document.createElement('div');v.className='view';v.innerHTML=`<img src="${esc(i.dataset.big)}" alt="">`;document.body.appendChild(v);v.onclick=()=>v.remove()});
   $$('[data-del]').forEach(bd=>bd.onclick=async()=>{if(!bd.dataset.a){bd.dataset.a=1;bd.textContent='한 번 더 누르면 삭제';return}try{const j=await api('',{method:'PUT',body:JSON.stringify({op:'del',id:bd.dataset.del})});B=j.batches;render()}catch(x){st(x.message)}})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const g=GX[+b.dataset.x];if(!g)return;
