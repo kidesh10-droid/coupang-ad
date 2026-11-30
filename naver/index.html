@@ -124,6 +124,10 @@ table.xl th.hl{background:light-dark(#fff59d,#4a4520)!important;color:light-dark
 .upguide{border:1px solid var(--red);border-left:4px solid var(--red);padding:10px 12px;color:var(--red);font-size:13px;line-height:1.6}.upguide table{margin:6px 0;border-collapse:collapse}.upguide th,.upguide td{border:1px solid light-dark(#f3c1c1,#5a2a2a);padding:3px 8px;text-align:left;color:var(--red)}.upguide code{font-size:12px;background:light-dark(#fff0f0,#2a1616);padding:0 3px}.upguide ul{margin:4px 0 0;padding-left:18px}
 .mmgrid input.pick{outline:2px dashed var(--blue);outline-offset:-2px}
 .mmgrid.fw{table-layout:fixed}
+.mmgrid td.rs,.mmgrid td.rs input{background:light-dark(#cfe0ff,#24385e)!important}
+#mmctx{position:fixed;z-index:400;background:var(--panel);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;min-width:190px;max-height:90vh;overflow:auto}#mmctx button{display:flex;justify-content:space-between;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:5px 10px;text-align:left;cursor:pointer}#mmctx button:hover{background:var(--sub)}#mmctx small{color:var(--mute)}#mmctx hr{border:0;border-top:1px solid var(--line);margin:3px 0}
+.mmsw{display:flex;gap:3px;padding:4px 8px}.mmsw button{width:22px!important;height:22px;padding:0!important;border:1px solid var(--line)!important;justify-content:center!important}
+.mmimg{cursor:move}.mmrz{position:absolute;right:-5px;bottom:-5px;width:12px;height:12px;background:var(--blue);border:2px solid #fff;cursor:nwse-resize;border-radius:2px}
 body.tmemo main{max-width:none;padding:6px 8px 8px}body.tmemo #mm>.box{margin:0}body.tmemo .mmed>.pad{padding:8px}body.tmemo .mmgw{max-height:calc(100vh - 250px)}body.tmemo .mmgrid.fw{min-width:100%}
 .mmtb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--sub)}.mmtb input.t,.mmtb select{min-height:32px;font-size:14px}.mmfm{position:relative}.mmfm>summary{list-style:none;cursor:pointer}.mmfmp{position:absolute;z-index:20;top:36px;left:0;background:var(--panel);border:1px solid var(--line);padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:240px}#mm.mmfs .mmtb{display:none}
 .mmgrid.fw input{width:100%;min-width:0;padding:0 4px;height:20px;font-size:12px;line-height:20px}.mmgrid.fw th,.mmgrid.fw td{height:21px!important;line-height:20px}.mmgrid.fw td{overflow:visible!important;white-space:nowrap;border-color:light-dark(#e3e6ea,#2a313c)}.mmgrid.fw th{font-size:11px;padding:1px 4px;font-weight:500}.mmgrid.fw th.rn{min-width:30px}.mmgrid.fw input:focus{position:relative;z-index:3;min-width:160px}
@@ -1602,7 +1606,7 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;document.body.c
   let ed=`<div class="pad"><p style="margin-top:0"><b>${+dd.slice(5,7)}월 ${+dd.slice(8)}일</b> 회의록이 아직 없습니다. 위의 <b>+ 메모 · + 표 · + 엑셀 불러오기</b>로 이 날짜 회의록을 만들거나, 위 <b>문서</b> 칸에서 다른 날 회의록을 고르세요.</p><button class="b p" data-xin="${fi0}" type="button">⬆ 엑셀 파일 불러오기 (양식·수식·그림 그대로)</button></div>`;
   if(doc){const head=`<div class="row" style="gap:6px;margin-bottom:8px"><input class="t" data-mf="title" value="${esc(doc.title)}" placeholder="제목" style="flex:1;min-width:200px;font-weight:700;font-size:16px">
       <input class="t" type="date" data-mf="date" value="${esc(doc.date||'')}"><select class="t" data-mf="f">${D.folders.map(f=>`<option ${f==doc.f?'selected':''}>${esc(f)}</option>`).join('')}</select>
-      ${doc.t=='sheet'?`<button class="b p" id="mmfull" type="button" style="font-weight:700">${$('#mm')&&$('#mm').classList.contains('mmfs')?'✕ 회의 화면 닫기':'⛶ 회의 화면 (크게 보기)'}</button><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="b s" id="mmzo" type="button" title="작게">－</button><span class="note" id="mmzv" style="min-width:40px;text-align:center">${Math.round((MM.zoom||1)*100)}%</span><button class="b s" id="mmzi" type="button" title="크게">＋</button></span>`:''}
+      ${doc.t=='sheet'?`<button class="b p" id="mmfull" type="button" style="font-weight:700">${$('#mm')&&$('#mm').classList.contains('mmfs')?'✕ 회의 화면 닫기':'⛶ 회의 화면 (크게 보기)'}</button><button class="b s" data-op="img" type="button" title="선택한 칸 위치에 그림 파일 넣기">🖼 그림 넣기</button><span class="row" style="gap:2px;flex-wrap:nowrap"><button class="b s" id="mmzo" type="button" title="작게">－</button><span class="note" id="mmzv" style="min-width:40px;text-align:center">${Math.round((MM.zoom||1)*100)}%</span><button class="b s" id="mmzi" type="button" title="크게">＋</button></span>`:''}
       <button class="b s r" id="mmddel">문서 삭제</button></div>`;
     if(doc.t=='note')ed=`<div class="pad">${head}<textarea data-mf="body" class="mmnote" placeholder="회의 내용을 적으세요">${esc(doc.body||'')}</textarea></div>`;
     else{const C=doc.cells||(doc.cells={}),R=doc.rows||30,K=doc.cols||8,calc=sheetCalc(C),ST=doc.st||{},Wd=doc.w||null,cov={},anc={};
@@ -1613,18 +1617,25 @@ function rMemo(){const el=$('#mm');if(!el)return;MM.drawn=MM.ver;document.body.c
         g+=`<td${sp?` colspan="${sp[0]}" rowspan="${sp[1]}"`:''}${y?` style="${mTdSt(y)}"`:''}><input data-c="${ref}" value="${esc(raw==null||raw===''?'':mFmt(v,y))}" class="${typeof v=='number'?'num':''} ${typeof v=='number'&&v<0?'neg':''} ${isF?'fx':''} ${v instanceof FE?'err':''}"${y||ov?` style="${ov}${y?mInSt(y):''}"`:''} spellcheck="false" autocomplete="off"></td>`}g+='</tr>'}
       ed=`<div class="pad">${head}<div class="mmbar"><b id="mmref">${MM.cell||'A1'}</b><input class="t" id="mmfx" placeholder="값 또는 수식 (= 로 시작)" value="${esc(MM.cell&&C[MM.cell]||'')}" spellcheck="false"></div>
         <div class="scroll mmgw" style="zoom:${MM.zoom||1}"><table class="mmgrid${Wd?' fw':''}"${Wd?` style="width:${40+Array.from({length:K},(_,c)=>Wd[colS(c+1)]||72).reduce((x,y)=>x+y,0)}px"`:''}>${g}</table></div>
-        <div class="row" style="gap:6px;margin-top:8px"><button class="b s" id="mmxin" title="엑셀 파일의 첫 시트를 서식·병합·수식 그대로 새 표로 불러옵니다">엑셀 불러오기</button><button class="b s" id="mmxout">엑셀로 내려받기</button><button class="b s" id="mmdup" title="이 표를 양식 그대로 복사해 새 회의 자료로">이 양식 복사</button><button class="b s" id="mmclr">값만 비우기</button><button class="b s" id="mmrow">행 10개 추가</button><button class="b s" id="mmcol">열 추가</button><span class="note">수식은 = 로 시작 · 수식 치는 중 다른 칸을 누르면 그 칸 주소가 들어감(Shift+클릭 = 범위) · SUM AVERAGE MIN MAX COUNT ROUND IF SUMIF IFERROR · + − * / ^ & · 예) =SUM(B2:B10) · =B2*C2 · =ROUND(D2/E2*100,1) · Enter 아래 칸 · 방향키 이동</span></div></div>`}}
+        <div class="row" style="gap:6px;margin-top:8px"><button class="b s" id="mmxin" title="엑셀 파일의 첫 시트를 서식·병합·수식 그대로 새 표로 불러옵니다">엑셀 불러오기</button><button class="b s" id="mmxout">엑셀로 내려받기</button><button class="b s" id="mmdup" title="이 표를 양식 그대로 복사해 새 회의 자료로">이 양식 복사</button><button class="b s" id="mmclr">값만 비우기</button><button class="b s p" data-op="img" type="button">🖼 그림 넣기</button><button class="b s" id="mmrow">행 10개 추가</button><button class="b s" id="mmcol">열 추가</button><span class="note">수식은 = 로 시작 · 수식 치는 중 다른 칸을 누르면 그 칸 주소가 들어감(Shift+클릭 = 범위) · SUM AVERAGE MIN MAX COUNT ROUND IF SUMIF IFERROR · + − * / ^ & · 예) =SUM(B2:B10) · =B2*C2 · =ROUND(D2/E2*100,1) · Enter 아래 칸 · 방향키 이동</span></div></div>`}}
   el.innerHTML=`<div class="box"><h3>${esc(o.name)} <small>열림 · 이 PC에서는 잠그기를 누를 때까지 비밀번호 없이 바로 열림</small><span style="flex:1"></span><span class="note" id="mmst">${esc(MM.st)}</span>
       <button class="b s" id="mmpwc">비밀번호 변경</button><button class="b s r" id="mmvdel">폴더 전체 삭제</button><button class="b s p" id="mmlock">잠그기</button></h3>
-    <div id="mmpwf"></div>${mBar(D,doc)}<div class="mmed">${ed}</div><input type="file" id="mmxf" accept=".xlsx" hidden></div>`;requestAnimationFrame(mPlaceImgs)}
+    <div id="mmpwf"></div>${mBar(D,doc)}<div class="mmed">${ed}</div><input type="file" id="mmxf" accept=".xlsx" hidden><input type="file" id="mmimgf" accept="image/*" multiple hidden></div>`;requestAnimationFrame(mPlaceImgs)}
 document.addEventListener('fullscreenchange',()=>{const m=$('#mm');if(!document.fullscreenElement&&m&&m.classList.contains('mmfs')){m.classList.remove('mmfs');const b=$('#mmfull');if(b)b.textContent='⛶ 회의 화면 (크게 보기)';requestAnimationFrame(mPlaceImgs)}});
 /* 표 안 그림: 엑셀에서 불러온 위치(시작 칸 ~ 끝 칸)에 겹쳐 보여 줌 */
-function mPlaceImgs(){const d=mDoc(),gw=$('#mm .mmgw');if(!d||d.t!='sheet'||!gw)return;gw.querySelectorAll('.mmimg').forEach(x=>x.remove());if(!(d.img||[]).length)return;gw.style.position='relative';
+function mPlaceImgs(){const d=mDoc(),gw=$('#mm .mmgw');if(!d||d.t!='sheet'||!gw)return;gw.querySelectorAll('.mmimg').forEach(x=>x.remove());gw.style.position='relative';if(!(d.img||[]).length){mPaint();return}
   const hd=[...gw.querySelectorAll('tr:first-child th')],rows=[...gw.querySelectorAll('tr')],cx=c=>{const t=hd[Math.min(c,hd.length-1)];return t?t.offsetLeft+(c>=hd.length?t.offsetWidth:0):0},ry=r=>{const t=rows[Math.min(r,rows.length-1)];return t?t.offsetTop+(r>=rows.length?t.offsetHeight:0):0};
   d.img.forEach((m,i)=>{const x1=cx(m.c1)+(m.dx1||0),y1=ry(m.r1)+(m.dy1||0),w=m.c2?cx(m.c2)-cx(m.c1):(m.w||200),h=m.r2?ry(m.r2)-ry(m.r1):(m.h||150);
     const f=document.createElement('figure');f.className='mmimg';f.style.cssText=`position:absolute;left:${x1}px;top:${y1}px;width:${Math.max(40,w)}px;height:${Math.max(30,h)}px;margin:0;z-index:2`;
-    f.innerHTML=`<img src="${m.src}" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:zoom-in"><button class="b s r" data-mmimgdel="${i}" title="그림 빼기" style="position:absolute;top:2px;right:2px;min-height:22px;padding:0 6px">×</button>`;
-    f.querySelector('img').onclick=()=>{const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:grid;place-items:center;cursor:zoom-out';v.innerHTML=`<img src="${m.src}" style="max-width:94vw;max-height:92vh;background:#fff">`;v.onclick=()=>v.remove();document.body.appendChild(v)};gw.appendChild(f)})}
+    f.innerHTML=`<img src="${m.src}" alt="" style="width:100%;height:100%;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);cursor:move;pointer-events:none"><button class="b s r" data-mmimgdel="${i}" title="그림 빼기" style="position:absolute;top:2px;right:2px;min-height:22px;padding:0 6px">×</button>`;
+    const hd2=document.createElement('span');hd2.className='mmrz';f.appendChild(hd2);
+    f.onmousedown=ev=>{if(ev.button!==0||ev.target.closest('button'))return;ev.preventDefault();const z=+gw.style.zoom||1,sx=ev.clientX,sy=ev.clientY,ox=f.offsetLeft,oy=f.offsetTop,ow=f.offsetWidth,oh=f.offsetHeight,rz=ev.target===hd2;let moved=false;
+      const mv=e2=>{const dx=(e2.clientX-sx)/z,dy=(e2.clientY-sy)/z;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;if(rz){f.style.width=Math.max(40,ow+dx)+'px';f.style.height=Math.max(30,oh+dy*0+(dx*oh/ow))+'px'}else{f.style.left=(ox+dx)+'px';f.style.top=(oy+dy)+'px'}};
+      const up=()=>{removeEventListener('mousemove',mv);removeEventListener('mouseup',up);if(!moved){if(!rz)f.querySelector('img').dispatchEvent(new Event('zoom'));return}mSnap();
+        const x=f.offsetLeft,y=f.offsetTop;let c=1,r=1;for(let k=1;k<hd.length;k++)if(hd[k].offsetLeft<=x)c=k;for(let k=1;k<rows.length;k++)if(rows[k].offsetTop<=y)r=k;
+        Object.assign(m,{c1:c,r1:r,dx1:x-cx(c),dy1:y-ry(r),w:f.offsetWidth,h:f.offsetHeight});delete m.c2;delete m.r2;d.ts=Date.now();mSave();mPlaceImgs()};
+      addEventListener('mousemove',mv);addEventListener('mouseup',up)};
+    f.querySelector('img').addEventListener('zoom',()=>{const v=document.createElement('div');v.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:300;display:grid;place-items:center;cursor:zoom-out';v.innerHTML=`<img src="${m.src}" style="max-width:94vw;max-height:92vh;background:#fff">`;v.onclick=()=>v.remove();document.body.appendChild(v)});gw.appendChild(f)});mPaint()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-mmimgdel]');if(!b)return;const d=mDoc();if(!d)return;if(!b.dataset.a){b.dataset.a=1;b.textContent='빼기?';return}d.img.splice(+b.dataset.mmimgdel,1);mSave();mRe()});
 /* 표 서식 (엑셀에서 불러온 글꼴·배경·정렬·테두리·숫자형식·병합·열 너비) */
 const mHex=a=>a&&/^[0-9A-F]{8}$/i.test(a)?'#'+a.slice(2):null;
@@ -1685,6 +1696,80 @@ document.addEventListener('change',e=>{const t=e.target;if(!MM.open)return;
   if(t.id=='mmdoc'){const d=MM.open.data.docs.find(x=>x.id==t.value);if(d){MM.sel=d.id;MM.day=d.date||MM.day;MM.fold=d.f;MM.cell=null;mRe()}}});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-mday],[data-mdl]');if(!a||!MM.open)return;e.preventDefault();
   if(a.dataset.mdl){MM.sel=a.dataset.mdl;MM.cell=null;mRe();return}const k=+a.dataset.mday;mSetDay(k?(()=>{const x=new Date((MM.day||TODAY)+'T00:00:00');x.setDate(x.getDate()+k);return iso(x)})():TODAY)});
+/* ===== 표 편집 (엑셀처럼): 범위 선택 · Delete로 지우기 · 오른쪽 클릭 메뉴 · 행/열 삽입·삭제 · 병합 · 복사/붙여넣기 · 되돌리기 · 그림 넣기 ===== */
+const mRC=ref=>{const m=String(ref).match(/^([A-Z]+)(\d+)$/);return m?[colN(m[1]),+m[2]]:[1,1]};
+function mRange(){const a=mRC(MM.sa||MM.cell||'A1'),b=mRC(MM.sb||MM.sa||MM.cell||'A1');return{c1:Math.min(a[0],b[0]),r1:Math.min(a[1],b[1]),c2:Math.max(a[0],b[0]),r2:Math.max(a[1],b[1])}}
+function mRefs(R){const o=[];for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++)o.push(colS(c)+r);return o}
+function mPaint(){$$('#mm td.rs').forEach(x=>x.classList.remove('rs'));if(!MM.sa)return;const R=mRange();if(R.c1==R.c2&&R.r1==R.r2)return;mRefs(R).forEach(ref=>{const i=$(`#mm input[data-c="${ref}"]`);if(i)i.parentElement.classList.add('rs')})}
+const MU=[];function mSnap(){const d=mDoc();if(!d)return;MU.push({id:d.id,cells:{...d.cells},st:JSON.parse(JSON.stringify(d.st||{})),mg:[...(d.mg||[])],img:(d.img||[]).map(x=>({...x})),w:{...(d.w||{})},rows:d.rows,cols:d.cols});if(MU.length>40)MU.shift()}
+function mUndo(){const d=mDoc();for(let i=MU.length-1;i>=0;i--){if(MU[i].id!=d.id)continue;const u=MU.splice(i,1)[0];Object.assign(d,{cells:u.cells,st:u.st,mg:u.mg,img:u.img,w:u.w,rows:u.rows,cols:u.cols});mSave();mRe();mSt('되돌렸습니다');return}mSt('되돌릴 것이 없습니다')}
+/* 행·열 밀기: 칸 주소(값·서식·병합·그림·수식 안 주소) 이동 */
+function mShift(d,axis,at,n){const mv=ref=>{const[c,r]=mRC(ref);if(axis=='r'){if(r>=at)return n<0&&r<at-n?null:colS(c)+(r+n)}else{if(c>=at)return n<0&&c<at-n?null:colS(c+n)+r}return ref};
+  const re=/(\$?)([A-Z]{1,2})(\$?)(\d+)/g,fx=v=>typeof v=='string'&&v[0]=='='?v.replace(re,(all,d1,cc,d2,rr)=>{const nr=mv(cc+rr);return nr?d1+nr.replace(/^([A-Z]+)/,'$1'+d2):'#REF!'}):v;
+  const C2={},S2={};Object.entries(d.cells).forEach(([k,v])=>{const nk=mv(k);if(nk)C2[nk]=fx(v)});Object.entries(d.st||{}).forEach(([k,v])=>{const nk=mv(k);if(nk)S2[nk]=v});d.cells=C2;d.st=S2;
+  d.mg=(d.mg||[]).map(m=>{const[a,b]=m.split(':'),na=mv(a),nb=mv(b);return na&&nb?na+':'+nb:null}).filter(Boolean);
+  (d.img||[]).forEach(m=>{if(axis=='r'){if(m.r1>=at)m.r1=Math.max(1,m.r1+n);if(m.r2&&m.r2>=at)m.r2=Math.max(m.r1+1,m.r2+n)}else{if(m.c1>=at)m.c1=Math.max(1,m.c1+n);if(m.c2&&m.c2>=at)m.c2=Math.max(m.c1+1,m.c2+n)}});
+  if(axis=='c'&&d.w){const W2={};Object.entries(d.w).forEach(([k,v])=>{const c=colN(k);if(c<at)W2[k]=v;else if(n>0||c>=at-n)W2[colS(c+n)]=v});d.w=W2}
+  if(axis=='r')d.rows=Math.max(5,(d.rows||30)+n);else d.cols=Math.min(52,Math.max(2,(d.cols||8)+n))}
+function mOp(op){const d=mDoc();if(!d||d.t!='sheet')return;const R=mRange(),refs=mRefs(R);mSnap();d.st=d.st||{};
+  const inter=m=>{const[a,b]=m.split(':').map(mRC);return!(b[0]<R.c1||a[0]>R.c2||b[1]<R.r1||a[1]>R.r2)};
+  if(op=='clr'||op=='all')refs.forEach(k=>delete d.cells[k]);
+  if(op=='fmt'||op=='all'){refs.forEach(k=>delete d.st[k]);d.mg=(d.mg||[]).filter(m=>!inter(m))}
+  if(op=='rowins')mShift(d,'r',R.r1,R.r2-R.r1+1);if(op=='rowdel')mShift(d,'r',R.r1,-(R.r2-R.r1+1));
+  if(op=='colins')mShift(d,'c',R.c1,R.c2-R.c1+1);if(op=='coldel')mShift(d,'c',R.c1,-(R.c2-R.c1+1));
+  if(op=='merge'&&(R.c1!=R.c2||R.r1!=R.r2)){d.mg=(d.mg||[]).filter(m=>!inter(m));d.mg.push(colS(R.c1)+R.r1+':'+colS(R.c2)+R.r2)}
+  if(op=='unmerge')d.mg=(d.mg||[]).filter(m=>!inter(m));
+  if(op=='bold'){const on=!(d.st[refs[0]]||{}).b;refs.forEach(k=>{d.st[k]={...(d.st[k]||{}),b:on?1:0}})}
+  if(op.startsWith('bg:')){const c=op.slice(3);refs.forEach(k=>{const y={...(d.st[k]||{})};if(c)y.bg=c;else delete y.bg;d.st[k]=y})}
+  if(op.startsWith('al:')){const a=op.slice(3);refs.forEach(k=>{d.st[k]={...(d.st[k]||{}),al:a}})}
+  if(op=='box'){const L='thin';refs.forEach(k=>{const[c,r]=mRC(k),y={...(d.st[k]||{})},b={...(y.bd||{})};if(r==R.r1)b.t=L;if(r==R.r2)b.b=L;if(c==R.c1)b.l=L;if(c==R.c2)b.r=L;y.bd=b;d.st[k]=y})}
+  if(op=='grid'){refs.forEach(k=>{d.st[k]={...(d.st[k]||{}),bd:{l:'thin',r:'thin',t:'thin',b:'thin'}}})}
+  if(op=='nobd'){refs.forEach(k=>{const y={...(d.st[k]||{})};delete y.bd;d.st[k]=y})}
+  if(op=='pct'||op=='num'||op=='gen'){refs.forEach(k=>{const y={...(d.st[k]||{})};if(op=='gen')delete y.nf;else y.nf=op=='pct'?'0%':'#,##0';d.st[k]=y})}
+  if(op=='img'){MM.imgAt=colS(R.c1)+R.r1;$('#mmimgf').click();return}
+  d.ts=Date.now();mSave();mRe()}
+function mMenu(x,y){let m=$('#mmctx');if(m)m.remove();m=document.createElement('div');m.id='mmctx';
+  const it=(op,l,k)=>`<button type="button" data-op="${op}">${l}${k?`<small>${k}</small>`:''}</button>`;
+  m.innerHTML=it('clr','내용 지우기','Delete')+it('fmt','서식 지우기')+it('all','모두 지우기')+'<hr>'+it('rowins','위에 행 삽입')+it('rowdel','행 삭제')+it('colins','왼쪽에 열 삽입')+it('coldel','열 삭제')+'<hr>'+it('merge','셀 병합')+it('unmerge','병합 해제')+it('bold','굵게','Ctrl+B')+
+    `<div class="mmsw">${['#FFFF00','#FFF2CC','#DDEBF7','#E2EFDA','#FCE4D6','#3A3599',''].map(c=>`<button type="button" data-op="bg:${c}" title="${c?'채우기':'채우기 없음'}" style="background:${c||'#fff'}">${c?'':'✕'}</button>`).join('')}</div>`+
+    it('al:left','왼쪽 정렬')+it('al:center','가운데 정렬')+it('al:right','오른쪽 정렬')+it('box','바깥 테두리')+it('grid','모든 테두리')+it('nobd','테두리 없음')+it('num','숫자 (1,234)')+it('pct','퍼센트 (%)')+it('gen','일반 서식')+'<hr>'+it('img','그림 넣기…')+it('undo','되돌리기','Ctrl+Z');
+  document.body.appendChild(m);const W=m.offsetWidth,H=m.offsetHeight;m.style.left=Math.min(x,innerWidth-W-6)+'px';m.style.top=Math.min(y,innerHeight-H-6)+'px'}
+document.addEventListener('contextmenu',e=>{const td=e.target.closest&&e.target.closest('#mm .mmgrid td');if(!td)return;const i=td.querySelector('input[data-c]');if(!i)return;e.preventDefault();
+  const R=mRange(),[c,r]=mRC(i.dataset.c);if(!(MM.sa&&c>=R.c1&&c<=R.c2&&r>=R.r1&&r<=R.r2)){MM.sa=MM.sb=i.dataset.c;MM.cell=i.dataset.c}mPaint();mMenu(e.clientX,e.clientY)});
+document.addEventListener('mousedown',e=>{const m=$('#mmctx');if(m&&!m.contains(e.target))m.remove()});
+document.addEventListener('click',e=>{const t2=e.target.closest('#mm [data-op]');if(t2){mOp(t2.dataset.op);return}const b=e.target.closest('#mmctx [data-op]');if(!b)return;const op=b.dataset.op;$('#mmctx').remove();if(op=='undo')mUndo();else mOp(op)});
+/* 마우스로 범위 선택 (끌기 · Shift+클릭) */
+document.addEventListener('mousedown',e=>{if(e.button!==0)return;const i=e.target.closest&&e.target.closest('#mm input[data-c]');if(!i)return;const a=document.activeElement;if(a&&a!==i&&a.matches&&a.matches('#mm input[data-c],#mmfx')&&a.value[0]=='=')return;
+  if(e.shiftKey&&MM.sa){MM.sb=i.dataset.c;e.preventDefault();mPaint();return}MM.sa=MM.sb=i.dataset.c;MM.drag=1;mPaint()});
+document.addEventListener('mousemove',e=>{if(!MM.drag||!(e.buttons&1))return;const el=document.elementFromPoint(e.clientX,e.clientY),i=el&&el.closest&&el.closest('#mm .mmgrid td')&&el.closest('#mm .mmgrid td').querySelector('input[data-c]');if(!i||i.dataset.c==MM.sb)return;MM.sb=i.dataset.c;mPaint();if(MM.sa!=MM.sb){e.preventDefault();if(document.activeElement&&document.activeElement.matches&&document.activeElement.matches('#mm input[data-c]'))document.activeElement.blur();const sel=getSelection&&getSelection();if(sel)sel.removeAllRanges()}});
+document.addEventListener('mouseup',()=>{MM.drag=0});
+document.addEventListener('dragstart',e=>{if(e.target.closest&&e.target.closest('#mm .mmgrid')){e.preventDefault()}});
+/* 키보드: Delete(범위 지우기) · Ctrl+Z · Ctrl+B · Ctrl+C(범위 복사) */
+document.addEventListener('keydown',e=>{if(tab!='memo'||!MM.open)return;const d=mDoc();if(!d||d.t!='sheet')return;const a=document.activeElement,inGrid=a&&a.matches&&a.matches('#mm input[data-c]'),R=mRange(),multi=MM.sa&&(R.c1!=R.c2||R.r1!=R.r2);
+  const free=!a||a===document.body||(a.closest&&a.closest('#mm')&&!a.matches('input,textarea,select'));if(!inGrid&&!free)return;
+  if(!inGrid&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'){e.preventDefault();mUndo();return}
+  if((e.key=='Delete'||(e.key=='Backspace'&&multi))&&(multi||inGrid)){if(!multi&&inGrid&&!(a.selectionStart===0&&a.selectionEnd===a.value.length))return;e.preventDefault();mOp('clr');return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='z'&&!(inGrid&&a.value!==(d.cells[a.dataset.c]??''))){e.preventDefault();mUndo();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='b'){e.preventDefault();mOp('bold');return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()=='c'&&multi){e.preventDefault();const calc=sheetCalc(d.cells),rows=[];for(let r=R.r1;r<=R.r2;r++){const row=[];for(let c=R.c1;c<=R.c2;c++){const v=calc.val(colS(c)+r);row.push(v==null?'':v instanceof FE?v.m:String(v))}rows.push(row.join('\t'))}
+    MM.clip={R,cells:mRefs(R).map(k=>d.cells[k]),st:mRefs(R).map(k=>(d.st||{})[k])};try{navigator.clipboard.writeText(rows.join('\n'))}catch(x){}mSt(`${(R.r2-R.r1+1)*(R.c2-R.c1+1)}칸 복사`)}},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('#mm input[data-c]')&&!MM.drag&&!(MM.sa&&MM.sb&&MM.sa!=MM.sb&&mRefs(mRange()).includes(t.dataset.c))){MM.sa=MM.sb=t.dataset.c;mPaint()}if(t.matches&&t.matches('#mm input[data-c]'))MM.before=t.value});
+document.addEventListener('change',e=>{const t=e.target;if(t.matches&&t.matches('#mm input[data-c]')){const d=mDoc();if(d){const u={id:d.id,cells:{...d.cells},st:d.st,mg:d.mg,img:d.img,w:d.w,rows:d.rows,cols:d.cols};if(MM.before!==undefined){if(MM.before==='')delete u.cells[t.dataset.c];else u.cells[t.dataset.c]=MM.before}MU.push(u);if(MU.length>40)MU.shift()}}},true);
+/* 여러 칸 붙여넣기 (엑셀에서 복사한 표 그대로) */
+document.addEventListener('paste',e=>{const t=e.target;if(!t.matches||!t.matches('#mm input[data-c]'))return;const d=mDoc();if(!d)return;const txt=(e.clipboardData||{}).getData?e.clipboardData.getData('text/plain'):'';
+  const fs=[...((e.clipboardData||{}).files||[])];if(fs.length&&!txt)return;
+  const own=MM.clip&&txt&&txt.split('\n').length==MM.clip.R.r2-MM.clip.R.r1+1;if(!own&&!/[\t\n]/.test(txt.replace(/\n$/,'')))return;e.preventDefault();mSnap();const[c0,r0]=mRC(t.dataset.c);
+  if(own){const R=MM.clip.R;let i=0;for(let r=R.r1;r<=R.r2;r++)for(let c=R.c1;c<=R.c2;c++,i++){const k=colS(c0+c-R.c1)+(r0+r-R.r1),v=MM.clip.cells[i];if(v==null||v==='')delete d.cells[k];else d.cells[k]=String(v)[0]=='='?mShiftF(String(v),c0-R.c1,r0-R.r1):v;if(MM.clip.st[i]){d.st=d.st||{};d.st[k]=MM.clip.st[i]}}}
+  else txt.replace(/\r/g,'').replace(/\n$/,'').split('\n').forEach((line,ri)=>line.split('\t').forEach((v,ci)=>{const k=colS(c0+ci)+(r0+ri);if(v==='')delete d.cells[k];else d.cells[k]=v.trim()}));
+  d.ts=Date.now();mSave();mRe();mSt('붙여넣었습니다')},true);
+const mShiftF=(f,dc,dr)=>f.replace(/(\$?)([A-Z]{1,2})(\$?)(\d+)/g,(all,d1,cc,d2,rr)=>d1+(d1?cc:colS(Math.max(1,colN(cc)+dc)))+d2+(d2?rr:Math.max(1,+rr+dr)));
+/* 그림 넣기: 파일 고르기 · 끌어다 놓기 (긴 변 1600px 넘으면 줄여서 저장) */
+function mImgData(f){return new Promise(ok=>{const r=new FileReader();r.onload=()=>{const src=r.result;const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height));if(k>=1&&f.size<1.2e6)return ok({src,w:im.width,h:im.height});const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok({src:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height})};im.onerror=()=>ok({src,w:400,h:300});im.src=src};r.readAsDataURL(f)})}
+async function mAddImgs(files,at){const d=mDoc();if(!d||d.t!='sheet')return;files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;mSnap();const[c,r]=mRC(at||MM.cell||'A1');d.img=d.img||[];let k=0;
+  for(const f of files){const x=await mImgData(f),sc=Math.min(1,420/x.w);d.img.push({c1:c,r1:r+k*2,dx1:k*16,dy1:0,w:Math.round(x.w*sc),h:Math.round(x.h*sc),src:x.src});k++}d.ts=Date.now();mSave();mRe();mSt(`그림 ${files.length}장을 넣었습니다 · 끌어서 옮기고 오른쪽 아래 모서리로 크기 조절`)}
+document.addEventListener('change',e=>{if(e.target.id=='mmimgf'){const fs=e.target.files;mAddImgs(fs,MM.imgAt||MM.cell);MM.imgAt=null;e.target.value=''}});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#mm .mmgw'))e.preventDefault()});
+document.addEventListener('drop',e=>{const g=e.target.closest&&e.target.closest('#mm .mmgw');if(!g)return;const fs=[...((e.dataTransfer||{}).files||[])];if(!fs.length)return;e.preventDefault();const i=e.target.closest('td')&&e.target.closest('td').querySelector('input[data-c]');mAddImgs(fs,i?i.dataset.c:MM.cell)});
 function mRefresh(){const doc=mDoc();if(!doc||doc.t!='sheet')return;const calc=sheetCalc(doc.cells||{}),a=document.activeElement;
   $$('#mm input[data-c]').forEach(i=>{if(i===a)return;const ref=i.dataset.c,raw=doc.cells[ref],v=calc.val(ref);i.value=raw==null||raw===''?'':mFmt(v,(doc.st||{})[ref]);
     i.className=`${typeof v=='number'?'num':''} ${typeof v=='number'&&v<0?'neg':''} ${raw!=null&&String(raw)[0]=='='?'fx':''} ${v instanceof FE?'err':''}`})}
@@ -1881,7 +1966,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261130-163106';
+const BUILD='20261130-163825';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
