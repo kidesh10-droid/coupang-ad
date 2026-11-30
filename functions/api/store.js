@@ -234,6 +234,8 @@ export async function onRequest({ request, env }) {
   /* 회의록 (암호문만 저장) */
   if (qp.get('ns') === 'memo') {
     const P = 'memo:';
+    // 회의록 탭은 대표 관리자 전용: 보기·저장 모두 관리자 비밀번호 필요
+    if (!await adminOk(env, decode(request.headers.get('x-admin-key')))) return json({ error: 'admin', msg: '회의록은 관리자 전용입니다' }, 403);
     if (request.method === 'GET') {
       const docs = {};
       let cursor;
