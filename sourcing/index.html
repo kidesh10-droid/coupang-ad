@@ -176,7 +176,7 @@ td.w2 small{display:block;color:var(--mute);font-size:12px}
 <input type="file" id="fi" accept=".xlsx" multiple hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" async></script>
-<script src="/sourcing/src_parse.js?v=20261130-092247"></script>
+<script src="/sourcing/src_parse.js?v=20261130-094440"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -200,7 +200,7 @@ const planOf=(b,it)=>{const o=LC.plans||{};return o[it.cat]!=null?o[it.cat]:it.p
 const cu=it=>it.cu||('https://www.coupang.com/np/search?q='+encodeURIComponent(it.cq||it.cat));
 function calc(b,it){const c=cfgOf(b),need=SRCP.need(it.pmin,c),plan=planOf(b,it);const m=plan&&it.pmin!=null?(plan*(1-c.fee-c.ad)-it.pmin*(1+c.extra)-c.ship)/plan:null;return{need,plan,m,ok:need!=null&&plan!=null?plan>=need:null}}
 const dlab=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
-const byLab=b=>b.by=='auto'?'주간 자동 소싱':b.by=='ai'?'AI 소싱':'엑셀로 올린 소싱';
+const byLab=b=>b.by=='auto'?'주간 자동 소싱':b.by=='ai'?'AI 소싱':b.by=='chrome'?'디자인 소싱 (Chrome으로 직접 확인)':'엑셀로 올린 소싱';
 let GX=[];
 function itemsHTML(bt,L,gx0){const groups=[];L.forEach(x=>{let g=groups.find(g=>g.cat==x.cat);if(!g){g={cat:x.cat,band:x.band,items:[],bt};groups.push(g)}g.items.push(x)});
   return groups.map(g=>{const gi=GX.push(g)-1,p=planOf(bt,g.items[0]),okc=g.items.filter(x=>x.ok).length;
