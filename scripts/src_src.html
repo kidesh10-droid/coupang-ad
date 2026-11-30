@@ -78,59 +78,63 @@ const ADM={pw:null};try{ADM.pw=sessionStorage.getItem('cpad_admpw')}catch(e){}
 const st=t=>$('#st').textContent=t;
 const hdr=()=>({'content-type':'application/json','x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||'')});
 async function api(q,opt){const r=await fetch(API+q,{cache:'no-store',...opt,headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error||r.status),{status:r.status});return j}
-let B=[],AI=false;const UI={bid:null,band:'',cat:'',q:'',vd:'',view:'tbl'};
-let LC={};try{LC=JSON.parse(localStorage.getItem('src_cfg')||'{}')}catch(e){}
-async function load(){st('불러오는 중…');try{const j=await api('');B=j.batches||[];AI=j.ai;st('저장소 연결됨')}catch(e){st('저장소에 연결하지 못했습니다')}if(!UI.bid||!B.find(b=>b.id==UI.bid))UI.bid=(B[B.length-1]||{}).id;render()}
-const cur=()=>B.find(b=>b.id==UI.bid);
-const cfgOf=b=>({fee:.108,ad:.34,ship:4150,margin:.1,extra:.3,...(b&&b.cfg||{}),...(LC[UI.bid]||{})});
-const planOf=(b,it)=>{const o=(LC[UI.bid]||{}).plans||{};return o[it.cat]!=null?o[it.cat]:it.plan};
+let B=[],AI=false;const UI={bid:null,band:'',cat:'',q:'',vd:'',view:'tbl',show:2};
+let LC={};try{LC=JSON.parse(localStorage.getItem('src_cfg2')||'{}')}catch(e){}
+async function load(){st('불러오는 중…');try{const j=await api('');B=j.batches||[];AI=j.ai;st('저장소 연결됨')}catch(e){st('저장소에 연결하지 못했습니다')}render()}
+const sorted=()=>B.slice().sort((a,b)=>b.at-a.at);
+const cur=()=>sorted()[0];
+const cfgOf=b=>({fee:.108,ad:.34,ship:4150,margin:.1,extra:.3,...(b&&b.cfg||{}),...(LC.cfg||{})});
+const planOf=(b,it)=>{const o=LC.plans||{};return o[it.cat]!=null?o[it.cat]:it.plan};
 const cu=it=>it.cu||('https://www.coupang.com/np/search?q='+encodeURIComponent(it.cq||it.cat));
 function calc(b,it){const c=cfgOf(b),need=SRCP.need(it.pmin,c),plan=planOf(b,it);const m=plan&&it.pmin!=null?(plan*(1-c.fee-c.ad)-it.pmin*(1+c.extra)-c.ship)/plan:null;return{need,plan,m,ok:need!=null&&plan!=null?plan>=need:null}}
-
+const dlab=t=>{const d=new Date(t);return`${d.getMonth()+1}/${d.getDate()} (${'일월화수목금토'[d.getDay()]})`};
+const byLab=b=>b.by=='auto'?'주간 자동 소싱':b.by=='ai'?'AI 소싱':'엑셀로 올린 소싱';
+let GX=[];
+function itemsHTML(bt,L,gx0){const groups=[];L.forEach(x=>{let g=groups.find(g=>g.cat==x.cat);if(!g){g={cat:x.cat,band:x.band,items:[],bt};groups.push(g)}g.items.push(x)});
+  return groups.map(g=>{const gi=GX.push(g)-1,p=planOf(bt,g.items[0]),okc=g.items.filter(x=>x.ok).length;
+    return`<div class="box"><h3 class="cath">■ ${esc(g.cat)} <small>${esc((g.band||'').split('(')[0])} · 계획 판매가</small><input class="t" type="number" step="100" data-plan="${esc(g.cat)}" value="${p??''}" aria-label="계획 판매가"><small>원 · 진행 ${okc}/${g.items.length}</small><a class="b s" href="${esc(cu(g.items[0]))}" target="_blank" rel="noopener" style="text-decoration:none">쿠팡 시세 보기 ↗</a><span style="flex:1"></span><button class="b s" data-x="${gi}" type="button">엑셀 다운로드</button></h3>
+    ${UI.view=='card'?`<div class="pad"><div class="cards">${g.items.map(x=>`<div class="card">${x.img?`<img src="${esc(x.img)}" alt="" data-big="${esc(x.img)}" loading="lazy">`:''}<div class="b2"><b>${esc(x.name)}</b><span class="note">${esc(x.design)}</span><span>${esc(x.sup)} ${x.ver?'✔':''} <span class="note">${esc(x.yr)}</span></span><span class="pr"><span>공장가 <b>${W(x.pmin)}</b>${x.pmax&&x.pmax!=x.pmin?'~'+W(x.pmax):''}원 · MOQ ${esc(x.moq)}</span></span><span class="pr"><span>최소 판매가 ${W(x.need)}원</span><span class="chip ${x.ok?'ok':'no'}">${x.ok?'진행':x.pmin==null?'가격 확인':'보류'}</span></span>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">알리바바 상품 열기 ↗</a>`:''}</div></div>`).join('')}</div></div>`
+    :`<div class="tw scroll"><table><thead><tr><th>사진</th><th>상품</th><th>업체</th><th>업력 · 평점</th><th>판매실적</th><th class="n">공장가 최저</th><th class="n">공장가 최고</th><th>MOQ</th><th class="n">필요 최소 판매가</th><th class="n">계획 판매가</th><th class="n">예상 마진율</th><th>판정</th><th>링크</th></tr></thead><tbody>
+    ${g.items.map(x=>`<tr><td class="ph">${x.img?`<img src="${esc(x.img)}" alt="" data-big="${esc(x.img)}" loading="lazy">`:''}</td><td class="w2"><b>${esc(x.name)}</b><small>${esc(x.design)}</small></td><td class="w2">${esc(x.sup)}${x.ver?' <span class="chip ok">✔ Verified</span>':''}</td><td>${esc(x.yr)}</td><td>${esc(x.sold)}</td><td class="n">${W(x.pmin)}</td><td class="n">${W(x.pmax)}</td><td>${esc(x.moq)}</td><td class="n">${W(x.need)}</td><td class="n">${W(x.plan)}</td><td class="n${x.m<0?' neg':''}">${P(x.m)}</td><td><span class="chip ${x.ok?'ok':'no'}">${x.ok?'진행':x.pmin==null?'가격 확인':'보류'}</span></td><td>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">상품 열기 ↗</a>`:''}</td></tr>`).join('')}
+    <tr class="gt"><td>합계</td><td>${g.items.length}개 상품</td><td></td><td></td><td></td><td class="n">${W(Math.min(...g.items.map(x=>x.pmin??Infinity)))}</td><td class="n">${W(Math.max(...g.items.map(x=>x.pmax??-Infinity)))}</td><td></td><td class="n">${W(Math.min(...g.items.map(x=>x.need??Infinity)))}</td><td class="n">${W(p)}</td><td class="n">${P(Math.max(...g.items.map(x=>x.m??-Infinity)))}</td><td>진행 ${okc}</td><td></td></tr></tbody></table></div>`}</div>`}).join('')}
 function render(){const b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textContent=ADM.pw?'관리자 모드 · 잠그기':'관리자';
-  const m=$('#main'),bt=cur();if(!bt){m.innerHTML=`<div class="msg">소싱 자료가 없습니다. ${ADM.pw?'위의 AI 소싱 시작이나 소싱 엑셀 올리기로 넣으세요.':'자료 올리기는 관리자에게 요청하세요.'}</div>`;return}
-  const c=cfgOf(bt),bands=[...new Set(bt.items.map(x=>x.band))],cats=[...new Set(bt.items.filter(x=>!UI.band||x.band==UI.band).map(x=>x.cat))];
-  let L=bt.items.map((it,i)=>({...it,i,...calc(bt,it)}));
-  if(UI.band)L=L.filter(x=>x.band==UI.band);if(UI.cat)L=L.filter(x=>x.cat==UI.cat);if(UI.vd)L=L.filter(x=>UI.vd=='ok'?x.ok:!x.ok);
-  if(UI.q){const q=UI.q.toLowerCase();L=L.filter(x=>[x.name,x.cat,x.design,x.sup].join(' ').toLowerCase().includes(q))}
-  const all=bt.items.map(it=>calc(bt,it)),okN=all.filter(x=>x.ok).length;
-  $('#bt').textContent=`${new Date(bt.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 업데이트`;
-  const groups=[];L.forEach(x=>{let g=groups.find(g=>g.cat==x.cat);if(!g){g={cat:x.cat,band:x.band,items:[]};groups.push(g)}g.items.push(x)});
-  m.innerHTML=`<h2>${esc(bt.file||bt.title)}</h2><p class="sub">${esc(bt.by=='ai'?'AI 소싱 (웹 검색) 결과':'엑셀로 올린 소싱 자료')} · ${new Date(bt.at).toLocaleString('ko-KR')} · ${esc(bt.note||'')}</p>
-  <div class="kpi"><div><span>품목</span><b>${new Set(bt.items.map(x=>x.cat)).size}개</b></div><div><span>상품</span><b>${bt.items.length}개</b></div><div class="hl"><span>판매 가능 (진행)</span><b>${okN}개</b></div><div><span>보류</span><b>${bt.items.length-okN}개</b></div><div><span>가격대</span><b>${bands.length}개</b></div></div>
-  <div class="box"><div class="f">
-    <label>소싱 자료<select id="sb">${B.slice().reverse().map(x=>`<option value="${x.id}"${x.id==UI.bid?' selected':''}>${new Date(x.at).toLocaleDateString('ko-KR')} · ${esc((x.file||x.title||'').slice(0,40))} (${x.items.length})</option>`).join('')}</select></label>
-    <span class="seg" role="group" aria-label="가격대"><button type="button" data-band="" aria-pressed="${!UI.band}">전체</button>${bands.map(x=>`<button type="button" data-band="${esc(x)}" aria-pressed="${UI.band==x}">${esc(x.split('(')[0].trim())}</button>`).join('')}</span>
+  const m=$('#main'),S=sorted();GX=[];if(!S.length){m.innerHTML=`<div class="msg">소싱 자료가 없습니다. ${ADM.pw?'위의 AI 소싱 시작이나 소싱 엑셀 올리기로 넣으세요.':'자료 올리기는 관리자에게 요청하세요.'}</div>`;return}
+  const c=cfgOf(S[0]),flt=(bt)=>{let L=bt.items.map((it,i)=>({...it,i,...calc(bt,it)}));if(UI.band)L=L.filter(x=>(x.band||'').startsWith(UI.band));if(UI.cat)L=L.filter(x=>x.cat==UI.cat);if(UI.vd)L=L.filter(x=>UI.vd=='ok'?x.ok:!x.ok);
+    if(UI.q){const q=UI.q.toLowerCase();L=L.filter(x=>[x.name,x.cat,x.design,x.sup].join(' ').toLowerCase().includes(q))}return L};
+  const allIt=S.flatMap(bt=>bt.items.map(it=>({...it,...calc(bt,it)}))),bands=[...new Set(allIt.map(x=>(x.band||'').slice(0,1)).filter(Boolean))].sort(),cats=[...new Set(allIt.map(x=>x.cat))].sort();
+  $('#bt').textContent=`최근 소싱 ${dlab(S[0].at)}`;
+  const shown=S.slice(0,UI.show);let lastM='',body='';
+  for(const bt of shown){const d=new Date(bt.at),mk=`${d.getFullYear()}-${d.getMonth()+1}`;
+    if(mk!=lastM){lastM=mk;const MB=S.filter(x=>{const e=new Date(x.at);return e.getFullYear()==d.getFullYear()&&e.getMonth()==d.getMonth()}),MI=MB.flatMap(x=>x.items.map(it=>calc(x,it)));
+      body+=`<h2 class="mon" style="margin:26px 0 8px;padding:6px 0;border-bottom:2px solid var(--bar)">${d.getFullYear()}년 ${d.getMonth()+1}월 <small class="note" style="font-size:14px;font-weight:400">소싱 ${MB.length}회 · 상품 ${MI.length}개 · 진행 ${MI.filter(x=>x.ok).length}개</small></h2>`}
+    const L=flt(bt);
+    body+=`<section class="batch" style="margin:0 0 18px"><h3 class="band" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${dlab(bt.at)} 소싱 <small class="note" style="font-size:13px;font-weight:400">${byLab(bt)} · 상품 ${bt.items.length}개 · 진행 ${bt.items.filter(it=>calc(bt,it).ok).length}개${bt.note&&bt.by!='file'?' · '+esc(bt.note.length>90?bt.note.slice(0,90)+'…':bt.note):''}</small>${ADM.pw?`<button class="b s r" data-del="${bt.id}" type="button" style="margin-left:auto">이 날 소싱 삭제</button>`:''}</h3>
+      ${L.length?itemsHTML(bt,L):'<p class="note">이 날 소싱에는 조건에 맞는 상품이 없습니다.</p>'}</section>`}
+  m.innerHTML=`<div class="kpi"><div><span>누적 소싱</span><b>${S.length}회</b></div><div><span>누적 품목</span><b>${cats.length}개</b></div><div><span>누적 상품</span><b>${allIt.length}개</b></div><div class="hl"><span>판매 가능 (진행)</span><b>${allIt.filter(x=>x.ok).length}개</b></div><div><span>최근 소싱</span><b>${dlab(S[0].at)}</b></div></div>
+  <div class="box" style="position:sticky;top:0;z-index:4"><div class="f">
+    <span class="seg" role="group" aria-label="가격대"><button type="button" data-band="" aria-pressed="${!UI.band}">전체</button>${bands.map(x=>`<button type="button" data-band="${x}" aria-pressed="${UI.band==x}">${{'①':'3만원대','②':'5~8만원대','③':'10만원대'}[x]||x}</button>`).join('')}</span>
     <label>품목<select id="sc"><option value="">전체</option>${cats.map(x=>`<option${x==UI.cat?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
     <span class="seg" role="group" aria-label="판정"><button type="button" data-vd="" aria-pressed="${!UI.vd}">전체</button><button type="button" data-vd="ok" aria-pressed="${UI.vd=='ok'}">진행만</button><button type="button" data-vd="no" aria-pressed="${UI.vd=='no'}">보류만</button></span>
     <input class="t" id="sq" placeholder="검색 (상품·업체·디자인)" value="${esc(UI.q)}">
     <span class="seg" role="group" aria-label="보기"><button type="button" data-vw="tbl" aria-pressed="${UI.view=='tbl'}">표</button><button type="button" data-vw="card" aria-pressed="${UI.view=='card'}">사진 카드</button></span>
-    ${ADM.pw?`<button class="b s r" id="bdel" type="button">이 소싱 자료 삭제</button>`:''}
-  </div>
-  <div class="f" style="padding-top:0"><span class="note">계산 기준 (바꾸면 판정이 다시 계산됨 · 이 기기에만 저장)</span>
+    <details style="width:100%"><summary class="note" style="cursor:pointer">계산 기준 (수수료 ${P(c.fee)} · 광고비 ${P(c.ad)} · 배송비 ${W(c.ship)}원 · 마진 ${P(c.margin)} · 부대비 ${P(c.extra)}) — 바꾸면 모든 날짜 판정이 다시 계산됨</summary><div class="f" style="padding:8px 0 0">
     ${[['fee','수수료 %',100],['ad','광고비 %',100],['ship','배송비 원',1],['margin','마진 %',100],['extra','부대비(공장가의) %',100]].map(([k,l,mul])=>`<label>${l}<input class="t s" type="number" step="any" data-cf="${k}" data-mul="${mul}" value="${+(c[k]*mul).toFixed(2)}"></label>`).join('')}
-    <button class="b s" id="cfr" type="button">기준 처음대로</button><span class="note">필요 최소 판매가 = (공장가 최저 × (1+부대비) + 배송비) ÷ (1 − 수수료 − 광고비 − 마진)</span></div></div>
-  ${groups.map((g,gi)=>{const p=planOf(bt,g.items[0]),okc=g.items.filter(x=>x.ok).length;const band=gi==0||groups[gi-1].band!=g.band?`<h3 class="band">${esc(g.band)}</h3>`:'';
-    return band+`<div class="box" data-tb="${gi}"><h3 class="cath">■ ${esc(g.cat)} <small>계획 판매가</small><input class="t" type="number" step="100" data-plan="${esc(g.cat)}" value="${p??''}" aria-label="계획 판매가"><small>원 · 진행 ${okc}/${g.items.length}</small><a class="b s" href="${esc(cu(g.items[0]))}" target="_blank" rel="noopener" style="text-decoration:none">쿠팡 시세 보기 ↗</a><span style="flex:1"></span><button class="b s" data-x="${gi}" type="button">엑셀 다운로드</button></h3>
-    ${UI.view=='card'?`<div class="pad"><div class="cards">${g.items.map(x=>`<div class="card">${x.img?`<img src="${esc(x.img)}" alt="" data-big="${esc(x.img)}" loading="lazy">`:''}<div class="b2"><b>${esc(x.name)}</b><span class="note">${esc(x.design)}</span><span>${esc(x.sup)} ${x.ver?'✔':''} <span class="note">${esc(x.yr)}</span></span><span class="pr"><span>공장가 <b>${W(x.pmin)}</b>${x.pmax&&x.pmax!=x.pmin?'~'+W(x.pmax):''}원 · MOQ ${esc(x.moq)}</span></span><span class="pr"><span>최소 판매가 ${W(x.need)}원</span><span class="chip ${x.ok?'ok':'no'}">${x.ok?'진행':'보류'}</span></span>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">알리바바 상품 열기 ↗</a>`:''}</div></div>`).join('')}</div></div>`
-    :`<div class="tw scroll"><table><thead><tr><th>사진</th><th>상품</th><th>업체</th><th>업력 · 평점</th><th>판매실적</th><th class="n">공장가 최저</th><th class="n">공장가 최고</th><th>MOQ</th><th class="n">필요 최소 판매가</th><th class="n">계획 판매가</th><th class="n">예상 마진율</th><th>판정</th><th>링크</th></tr></thead><tbody>
-    ${g.items.map(x=>`<tr><td class="ph">${x.img?`<img src="${esc(x.img)}" alt="" data-big="${esc(x.img)}" loading="lazy">`:''}</td><td class="w2"><b>${esc(x.name)}</b><small>${esc(x.design)}</small></td><td class="w2">${esc(x.sup)}${x.ver?' <span class="chip ok">✔ Verified</span>':''}</td><td>${esc(x.yr)}</td><td>${esc(x.sold)}</td><td class="n">${W(x.pmin)}</td><td class="n">${W(x.pmax)}</td><td>${esc(x.moq)}</td><td class="n">${W(x.need)}</td><td class="n">${W(x.plan)}</td><td class="n${x.m<0?' neg':''}">${P(x.m)}</td><td><span class="chip ${x.ok?'ok':'no'}">${x.ok?'진행':'보류'}</span></td><td>${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">상품 열기 ↗</a>`:''}</td></tr>`).join('')}
-    <tr class="gt"><td>합계</td><td>${g.items.length}개 상품</td><td></td><td></td><td></td><td class="n">${W(Math.min(...g.items.map(x=>x.pmin??Infinity)))}</td><td class="n">${W(Math.max(...g.items.map(x=>x.pmax??-Infinity)))}</td><td></td><td class="n">${W(Math.min(...g.items.map(x=>x.need??Infinity)))}</td><td class="n">${W(p)}</td><td class="n">${P(Math.max(...g.items.map(x=>x.m??-Infinity)))}</td><td>진행 ${okc}</td><td></td></tr></tbody></table></div>`}</div>`}).join('')||'<div class="msg">조건에 맞는 상품이 없습니다.</div>'}
-  <p class="note">합계 줄: 공장가는 최저·최고, 필요 최소 판매가는 가장 낮은 값, 예상 마진율은 가장 높은 값입니다. 예상 마진율 = 계획 판매가에서 수수료·광고비·공장가(부대비 포함)·배송비를 빼고 남는 비율.</p>`;
-  window._G=groups;
-  $('#sb').onchange=e=>{UI.bid=e.target.value;UI.cat='';render()};
-  $$('[data-band]').forEach(x=>x.onclick=()=>{UI.band=x.dataset.band;UI.cat='';render()});$$('[data-vd]').forEach(x=>x.onclick=()=>{UI.vd=x.dataset.vd;render()});$$('[data-vw]').forEach(x=>x.onclick=()=>{UI.view=x.dataset.vw;render()});
-  $('#sc').onchange=e=>{UI.cat=e.target.value;render()};let tm;$('#sq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{UI.q=e.target.value.trim();render();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
-  const sv=()=>{try{localStorage.setItem('src_cfg',JSON.stringify(LC))}catch(e){}};
-  $$('[data-cf]').forEach(i=>i.onchange=()=>{const o=LC[UI.bid]=LC[UI.bid]||{};o[i.dataset.cf]=(+i.value||0)/+i.dataset.mul;sv();render()});
-  $$('[data-plan]').forEach(i=>i.onchange=()=>{const o=LC[UI.bid]=LC[UI.bid]||{};o.plans=o.plans||{};o.plans[i.dataset.plan]=+i.value||null;sv();render()});
-  $('#cfr').onclick=()=>{delete LC[UI.bid];sv();render()};
+    <button class="b s" id="cfr" type="button">기준 처음대로</button><span class="note">필요 최소 판매가 = (공장가 최저 × (1+부대비) + 배송비) ÷ (1 − 수수료 − 광고비 − 마진) · 이 기기에만 저장</span></div></details></div></div>
+  ${body}
+  ${S.length>UI.show?`<div style="text-align:center;margin:20px 0"><button class="b p" id="more" type="button">이전 소싱 더보기 (${S.length-UI.show}회 남음)</button></div>`:`<p class="note" style="text-align:center;margin:20px 0">처음 소싱(${dlab(S[S.length-1].at)})까지 모두 보았습니다.</p>`}`;
+  $$('[data-band]').forEach(x=>x.onclick=()=>{UI.band=x.dataset.band;render()});$$('[data-vd]').forEach(x=>x.onclick=()=>{UI.vd=x.dataset.vd;render()});$$('[data-vw]').forEach(x=>x.onclick=()=>{UI.view=x.dataset.vw;render()});
+  $('#sc').onchange=e=>{UI.cat=e.target.value;if(UI.cat)UI.show=S.length;render()};let tm;$('#sq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{UI.q=e.target.value.trim();if(UI.q)UI.show=S.length;render();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
+  const sv=()=>{try{localStorage.setItem('src_cfg2',JSON.stringify(LC))}catch(e){}};
+  $$('[data-cf]').forEach(i=>i.onchange=()=>{LC.cfg=LC.cfg||{};LC.cfg[i.dataset.cf]=(+i.value||0)/+i.dataset.mul;sv();render()});
+  $$('[data-plan]').forEach(i=>i.onchange=()=>{LC.plans=LC.plans||{};LC.plans[i.dataset.plan]=+i.value||null;sv();render()});
+  $('#cfr').onclick=()=>{LC={};sv();render()};
+  const mo=$('#more');if(mo)mo.onclick=()=>{UI.show+=2;render()};
   $$('[data-big]').forEach(i=>i.onclick=()=>{const v=document.createElement('div');v.className='view';v.innerHTML=`<img src="${esc(i.dataset.big)}" alt="">`;document.body.appendChild(v);v.onclick=()=>v.remove()});
-  const bd=$('#bdel');if(bd)bd.onclick=async()=>{if(!bd.dataset.a){bd.dataset.a=1;bd.textContent='한 번 더 누르면 삭제';return}try{const j=await api('',{method:'PUT',body:JSON.stringify({op:'del',id:UI.bid})});B=j.batches;UI.bid=(B[B.length-1]||{}).id;render()}catch(x){st(x.message)}}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const g=(window._G||[])[+b.dataset.x];if(!g)return;
+  $$('[data-del]').forEach(bd=>bd.onclick=async()=>{if(!bd.dataset.a){bd.dataset.a=1;bd.textContent='한 번 더 누르면 삭제';return}try{const j=await api('',{method:'PUT',body:JSON.stringify({op:'del',id:bd.dataset.del})});B=j.batches;render()}catch(x){st(x.message)}})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const g=GX[+b.dataset.x];if(!g)return;
   const H=['품목','상품','디자인 포인트','업체','Verified','업력 · 평점','판매실적','공장가 최저(원)','공장가 최고(원)','MOQ','필요 최소 판매가(원)','계획 판매가(원)','예상 마진율','판정','알리바바 링크'];
   const R=[H.map(v=>({v,h:true}))],RC=[''];g.items.forEach(x=>{R.push([x.cat,x.name,x.design,x.sup,x.ver?'O':'',x.yr,x.sold].map(v=>({v})).concat([x.pmin,x.pmax].map(v=>({v:v??'',z:'#,##0'})),[{v:x.moq}],[x.need,x.plan].map(v=>({v:v==null?'':Math.round(v),z:'#,##0'})),[{v:x.m??'',z:'0.0%',neg:x.m<0},{v:x.ok?'진행':'보류'},{v:x.url}]));RC.push('')});
-  xWrite([{title:'소싱 '+g.cat,note:'',R,M:[],RC,W:H.length}],'소싱_'+g.cat,b)});
+  xWrite([{title:'소싱 '+dlab(g.bt.at).split(' ')[0].replace('/','.')+' '+g.cat,note:byLab(g.bt),R,M:[],RC,W:H.length}],'소싱_'+g.cat,b)});
 
 /*@@XEXPORT@@*/
 
@@ -138,15 +142,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
 $('#upbtn').onclick=()=>{if(!ADM.pw)return admDlg('소싱 엑셀 올리기는 관리자만 할 수 있습니다.');$('#fi').click()};
 $('#fi').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;st('읽는 중…');
   for(let i=0;i<50&&!(window.XLSX&&window.JSZip);i++)await new Promise(r=>setTimeout(r,200));
-  let n=0;for(const f of fs){try{const bs=await SRCP.file(f,XLSX,window.JSZip);for(const b of bs){b.id='f'+Date.now().toString(36)+n;b.at=Date.now();b.by='file';b.file=f.name.replace(/\.xlsx$/i,'');st(`올리는 중… ${b.items.length}개 상품`);const j=await api('',{method:'PUT',body:JSON.stringify({op:'add',batch:b})});B=j.batches;UI.bid=b.id;n++}
+  let n=0;for(const f of fs){try{const bs=await SRCP.file(f,XLSX,window.JSZip);for(const b of bs){b.id='f'+Date.now().toString(36)+n;b.at=Date.now();b.by='file';b.file=f.name.replace(/\.xlsx$/i,'');st(`올리는 중… ${b.items.length}개 상품`);const j=await api('',{method:'PUT',body:JSON.stringify({op:'add',batch:b})});B=j.batches;n++}
     if(!bs.length)st(`${f.name}: 소싱 양식(품목·상품 열)을 찾지 못했습니다`)}catch(x){st(`${f.name}: ${x.message}`)}}
-  if(n){UI.band='';UI.cat='';render();st(`소싱 자료 ${n}개 올림`)}};
+  if(n){UI.band='';UI.cat='';UI.show=2;render();st(`소싱 자료 ${n}개 올림`)}};
 
 /* ===== AI 소싱 ===== */
 function dlg(html){$('#dlg').innerHTML=`<div class="dlgw" role="dialog" aria-modal="true"><div class="box">${html}</div></div>`;$$('#dlg [data-close]').forEach(b=>b.onclick=closeDlg)}
 const closeDlg=()=>{if(RUN)return;$('#dlg').innerHTML=''};let RUN=false;
 $('#aibtn').onclick=()=>{if(!ADM.pw)return admDlg('AI 소싱 시작은 관리자만 할 수 있습니다.');
-  const bt=cur(),c=cfgOf(bt),cats=bt?[...new Set(bt.items.map(x=>x.cat))]:[];
+  const bt=cur(),c=cfgOf(bt),cats=[...new Set(B.flatMap(b=>b.items.map(x=>x.cat)))];
   dlg(`<h3>🔎 AI 소싱 — 알리바바에서 새 상품 찾기<span style="flex:1"></span><button class="b s" data-close type="button">닫기</button></h3><div class="pad">
   ${AI?'':'<div class="msg">결제 없이 <b>Claude 대화(지금 쓰는 구독)</b>로 진행합니다. 시작을 누르면 Claude 새 대화가 열리고 소싱 요청이 들어갑니다. Claude가 알리바바를 찾아 <b>소싱 엑셀</b>을 만들어 주면, 그 파일을 여기 <b>⬆ 소싱 엑셀 올리기</b>로 올리면 사진까지 바로 보입니다.</div>'}
   <div class="frm">
@@ -199,7 +203,7 @@ ${o.ex.length?`- 이미 있는 품목은 빼기: ${o.ex.join(', ')}`:''}
     const J=JSON.parse(m[1]);const items=(J.items||[]).filter(x=>x&&x.name&&x.url).map(x=>({band:x.band||'',cat:x.cat||'',plan:+x.plan||null,cq:x.cq||x.cat||'',cu:'',name:x.name,design:x.design||'',sup:x.sup||'',ver:!!x.ver,yr:x.yr||'',sold:x.sold||'',pmin:+x.pmin||null,pmax:+x.pmax||+x.pmin||null,moq:x.moq||'',url:x.url,img:/^https?:\/\//.test(x.img||'')?x.img:''}));
     if(!items.length)throw new Error('조건에 맞는 상품을 찾지 못했습니다');
     const b={id:'a'+Date.now().toString(36),at:Date.now(),by:'ai',file:'AI 소싱 · '+(J.title||o.q||'소형가전'),title:J.title||'',note:`검색 ${n}회 · 환율 ${o.fx}원`,cfg:{...c},items};
-    const j=await api('',{method:'PUT',body:JSON.stringify({op:'add',batch:b})});B=j.batches;UI.bid=b.id;UI.band='';UI.cat='';L(`완료: ${items.length}개 상품 저장`);RUN=false;setTimeout(()=>{closeDlg();render()},800)}
+    const j=await api('',{method:'PUT',body:JSON.stringify({op:'add',batch:b})});B=j.batches;UI.band='';UI.cat='';L(`완료: ${items.length}개 상품 저장`);RUN=false;setTimeout(()=>{closeDlg();render()},800)}
   catch(x){RUN=false;L('✗ '+x.message);$('#ago').disabled=false}}
 
 /* ===== 관리자 ===== */
