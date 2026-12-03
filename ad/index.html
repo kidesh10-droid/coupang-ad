@@ -516,6 +516,10 @@ async function fix1203(){try{if(CH=='nv'||S.cfg.fix1203)return;const r=await fet
   S.mon[m]=S.mon[m]||{};const M=S.mon[m];M.ecs=[F.ecNov];M.ec={...F.ecNov};M.ads=[F.adNov];M.ad={...F.adNov};F.ecNov.items.forEach(([c,nm])=>S.names[c]=nm);
   S.cfg.fix1203=1;snapNext=true;save(['m'+m,'cfg']);cur=m;renderAll();
   upMsg('<span><b>11월 마감 반영 완료</b> · 이카운트 11/01~11/30 매출 93,917,597원 · 쿠팡 광고비 11,454,642원으로 11월 월 자료를 교체했습니다.</span><button class="b s p" data-go="mon">월별 보기</button>')}catch(e){}}
+/* 한 번만: 12/3 받은 주간 파일(주간 정리 엑셀 11/25~12/02 + 쿠팡 광고 리포트 11/25~12/02)을 업로드한 것과 똑같이 읽어 주간에 넣음 */
+async function fix1203w(){try{if(CH=='nv'||S.cfg.fix1203w)return;const N=['wk1202/weekly_1125-1202.xlsx','wk1202/A01239389_pa_total_campaign_20261125_20261202.xlsx'],fs=[];
+  for(const p of N){const r=await fetch(p,{cache:'no-store'});if(!r.ok)return;fs.push(new File([await r.blob()],p.split('/').pop()))}
+  S.cfg.fix1203w=1;save(['cfg']);await readFiles(fs);UI.wk=Object.keys(S.wk).find(k=>S.wk[k].from=='2026-11-25')||UI.wk;renderAll()}catch(e){}}
 /* 월 분석 리포트: 마감 자료로 직접 분석한 내용(report.json) — 있으면 자동 규칙 제안보다 위에, 자동 제안은 접어서 참고용 */
 let REP={};async function loadRep(){if(CH=='nv')return;try{const r=await fetch('report.json',{cache:'no-store'});if(r.ok){REP=await r.json();renderAll()}}catch(e){}}
 function repBox(m){const R=REP[m];if(!R)return'';const [y,mm]=m.split('-'),cl={'확대':'good','본전':'warn'};
@@ -535,7 +539,7 @@ async function initStore(){
   fix();renderAll();setSt('이 브라우저에 저장됨');
   try{const r=await kvGet(),ct=r.headers.get('content-type')||'';
     if(ct.includes('json')){if(r.status==401){mode='kvauth';showKey(KEY()?'비밀번호가 맞지 않습니다.':'');setSt('팀 비밀번호 필요');return}
-      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125().then(fix1203);loadRep();return}
+      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125().then(fix1203).then(fix1203w);loadRep();return}
       if(r.status==503){const j=await r.json().catch(()=>({}));setSt(j.error=='no_kv'?'공용 저장소 미설정 · 이 브라우저에만 저장':'팀 비밀번호 미설정 · 이 브라우저에만 저장')}}}catch(e){}
   if(mode!='local')return;
   try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
@@ -1996,7 +2000,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261203-113752';
+const BUILD='20261203-154540';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
