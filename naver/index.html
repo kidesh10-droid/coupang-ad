@@ -508,13 +508,18 @@ async function fix1125(){try{if(CH=='nv'||S.cfg.fix1125)return;const r=await fet
   mergeWkEc(F.ecWk.from,F.ecWk.to,F.ecWk);monAdd(m,'ec',{...F.ecWk});mergeWkAd(F.adWk.from,F.adWk.to,F.adWk);monAdd(m,'ad',{...F.adWk});
   S.cfg.fix1125=1;snapNext=true;save(['m'+m,'wk','cfg']);UI.wk=Object.keys(S.wk).find(k=>S.wk[k].from<=F.ecWk.to&&S.wk[k].to>=F.ecWk.from)||UI.wk;renderAll();
   upMsg('<span><b>받은 파일 반영 완료</b> · 11월 1~18일 이카운트·네이버 월 리포트 + 11/19~11/24 이카운트·매출성장광고 → 11월 월 자료(11/01~11/24)와 주간 11/19~11/24에 입력했습니다.</span><button class="b s p" data-go="wk">주간 보기</button>')}catch(e){}}
+/* 한 번만: 12/3 받은 11월 마감 파일(이카운트 품목별이익현황 11/01~11/30, 네이버 광고 리포트 11/01~11/30)로 11월 월 자료를 통째로 교체 */
+async function fix1203(){try{if(CH=='nv'||S.cfg.fix1203)return;const r=await fetch('fix1203.json',{cache:'no-store'});if(!r.ok)return;const F=await r.json(),m='2026-11';
+  S.mon[m]=S.mon[m]||{};const M=S.mon[m];M.ecs=[F.ecNov];M.ec={...F.ecNov};M.ads=[F.adNov];M.ad={...F.adNov};F.ecNov.items.forEach(([c,nm])=>S.names[c]=nm);
+  S.cfg.fix1203=1;snapNext=true;save(['m'+m,'cfg']);cur=m;renderAll();
+  upMsg('<span><b>11월 마감 반영 완료</b> · 이카운트 11/01~11/30 매출 93,917,597원 · 네이버 광고비 11,454,642원으로 11월 월 자료를 교체했습니다.</span><button class="b s p" data-go="mon">월별 보기</button>')}catch(e){}}
 function seedDL(docs){try{if(CH=='nv'||docs.dl||localStorage.getItem(LK('cpad_dlseed'))||(S.dl.blocks||[]).length)return;S.dl=JSON.parse(JSON.stringify(DEF_DL));localStorage.setItem(LK('cpad_dlseed'),'1');save(['dl']);renderAll()}catch(e){}}
 async function initStore(){
   try{const raw=localStorage.getItem(LK('cpad'));if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
   fix();renderAll();setSt('이 브라우저에 저장됨');
   try{const r=await kvGet(),ct=r.headers.get('content-type')||'';
     if(ct.includes('json')){if(r.status==401){mode='kvauth';showKey(KEY()?'비밀번호가 맞지 않습니다.':'');setSt('팀 비밀번호 필요');return}
-      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125();return}
+      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125().then(fix1203);return}
       if(r.status==503){const j=await r.json().catch(()=>({}));setSt(j.error=='no_kv'?'공용 저장소 미설정 · 이 브라우저에만 저장':'팀 비밀번호 미설정 · 이 브라우저에만 저장')}}}catch(e){}
   if(mode!='local')return;
   try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
@@ -1974,7 +1979,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261130-165455';
+const BUILD='20261203-105641';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
