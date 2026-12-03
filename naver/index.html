@@ -492,10 +492,12 @@ function fix(){for(const k of['strat','ctgt','wk','days','months','camps','mon',
 const KEY=()=>{try{return localStorage.getItem(LK('cpad_key'))||''}catch(e){return''}};
 let kvLast=0;
 async function kvGet(){return fetch(API,{headers:{'x-team-key':KEY()},cache:'no-store'})}
+let curAuto=0;/* 처음 열 때 이번 달 자료가 아직 없으면 자료가 있는 가장 최근 달을 먼저 보여 줌 */
+function pickCur(){if(curAuto)return;curAuto=1;const M=S.mon[cur];if(M&&(M.ec||M.ad))return;const L=Object.keys(S.mon||{}).filter(k=>k<=TODAY.slice(0,7)&&S.mon[k]&&(S.mon[k].ec||S.mon[k].ad)).sort();if(L.length)cur=L.pop()}
 function applyDocs(entries){const N={dl:{blocks:[]},strat:{},ctgt:{},wk:{},days:{},months:{},camps:{},mon:{},day:{},map:{},ship:{},grp:{},names:{},shipNames:null,cfg:S.cfg};
   for(const[id,v0]of entries){const v=v0||{};if(id=='cfg'){N.cfg=v.cfg||N.cfg;for(const k of['months','map','ship','grp','names','ctgt','strat'])N[k]={...v[k]};N.shipNames=v.shipNames||null}
     else if(id=='wk'){N.wk=v.wk||{}}else if(id=='dl'){N.dl=v.dl||{blocks:[]}}else if(id[0]=='m'){if(v.mon)N.mon[id.slice(1)]=v.mon}else if(id[0]=='d'){if(v.day)N.day[id.slice(1)]=v.day}else{Object.assign(N.days,v.days);Object.assign(N.camps,v.camps)}}
-  S=JSON.parse(JSON.stringify(N));fix();try{localStorage.setItem(LK('cpad'),JSON.stringify(S))}catch(e){}renderAll()}
+  S=JSON.parse(JSON.stringify(N));fix();pickCur();try{localStorage.setItem(LK('cpad'),JSON.stringify(S))}catch(e){}renderAll()}
 function showKey(msg){$('#keybar').hidden=false;$('#keymsg').textContent=msg||'';}
 async function useKV(docs){mode='kv';$('#keybar').hidden=true;kvLast=Date.now();const ids=Object.keys(docs||{});
   if(!ids.length){if(allKeys().length>1){save(allKeys());setSt('공용 저장소로 올리는 중…')}else setSt('공용 저장소 연결됨 · 팀 공유');return}
@@ -1979,7 +1981,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261203-105641';
+const BUILD='20261203-105955';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
