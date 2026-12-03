@@ -138,6 +138,7 @@ body.tmemo main{max-width:none;padding:6px 8px 8px}body.tmemo #mm>.box{margin:0}
 .xbtn{margin-left:6px;flex:none}.xall{display:flex;gap:6px;justify-content:flex-end;margin:0 0 8px}
 .kwwarn{color:var(--red);font-size:13px;margin:0;padding:8px 12px;border-bottom:1px solid var(--line);background:light-dark(#fff5f5,#2a1616)}
 .help{max-width:1100px;margin:0 auto}.help p,.help li{line-height:1.75}.help ul,.help ol{padding-left:20px;margin:6px 0}.help table{margin:4px 0 8px}.help td{vertical-align:top;white-space:normal}.help code{font-size:12px;background:var(--sub);padding:0 4px}.hl-red{color:var(--red);border-left:4px solid var(--red);padding:6px 10px;background:light-dark(#fff5f5,#2a1616)}
+.rp h4.rp-g{margin:16px 0 6px;font-size:14px}.rp .rp-it{padding:8px 10px;border:1px solid var(--line,#e3e7ee);border-radius:8px;margin:6px 0}.rp .rp-it .note{margin-top:4px}.rp details.rp-x{margin:4px 0}.rp details.rp-x summary{cursor:pointer;padding:6px 0}.rp details.rp-x table{margin:4px 0 10px}
 </style>
 </head>
 <body>
@@ -515,13 +516,26 @@ async function fix1203(){try{if(CH=='nv'||S.cfg.fix1203)return;const r=await fet
   S.mon[m]=S.mon[m]||{};const M=S.mon[m];M.ecs=[F.ecNov];M.ec={...F.ecNov};M.ads=[F.adNov];M.ad={...F.adNov};F.ecNov.items.forEach(([c,nm])=>S.names[c]=nm);
   S.cfg.fix1203=1;snapNext=true;save(['m'+m,'cfg']);cur=m;renderAll();
   upMsg('<span><b>11월 마감 반영 완료</b> · 이카운트 11/01~11/30 매출 93,917,597원 · 쿠팡 광고비 11,454,642원으로 11월 월 자료를 교체했습니다.</span><button class="b s p" data-go="mon">월별 보기</button>')}catch(e){}}
+/* 월 분석 리포트: 마감 자료로 직접 분석한 내용(report.json) — 있으면 자동 규칙 제안보다 위에, 자동 제안은 접어서 참고용 */
+let REP={};async function loadRep(){if(CH=='nv')return;try{const r=await fetch('report.json',{cache:'no-store'});if(r.ok){REP=await r.json();renderAll()}}catch(e){}}
+function repBox(m){const R=REP[m];if(!R)return'';const [y,mm]=m.split('-'),cl={'확대':'good','본전':'warn'};
+  const T=R.table.map(r=>`<tr><td class="w">${esc(r[0])}</td><td class="n ${r[1]<0?'dn':''}">${W(r[1])}</td><td class="n">${r[2]==null?'불가':P(r[2])}</td><td class="n ${r[2]!=null&&r[3]<r[2]||r[2]==null?'dn':'up'}">${P(r[3])}</td><td class="n">${r[4]?P(r[4]):'–'}</td><td class="n ${r[5]>r[1]?'dn':''}">${W(r[5])}</td><td class="n ${r[6]<0?'dn':'up'}">${WN(r[6])}</td><td><span class="chip ${cl[r[7]]||'bad'}">${esc(r[7])}</span></td></tr>`).join('');
+  const tot=R.table.reduce((a,r)=>a+r[6],0);
+  const A=R.acts.map(g=>`<h4 class="rp-g">${esc(g.g)}</h4>${g.items.map(([n,set,why])=>`<div class="rp-it"><div><span class="chip ${g.cls}">${esc(n)}</span> <b>${esc(set)}</b></div><div class="note">${esc(why)}</div></div>`).join('')}`).join('');
+  const X=R.excl.map((c,i)=>`<details class="rp-x"><summary><b>${esc(c.c)}</b> · ${c.k.length}개 · ${W(c.k.reduce((a,k)=>a+k[1],0))}원 <button class="b s" data-repx="${m}|${i}">키워드 복사</button></summary><table><tr><th>제외 키워드</th><th class="n">11월 광고비</th><th class="n">클릭</th><th>이유</th></tr>${c.k.map(k=>`<tr><td class="w">${esc(k[0])}</td><td class="n">${W(k[1])}</td><td class="n">${W(k[2])}</td><td>${esc(k[3])}</td></tr>`).join('')}</table></details>`).join('');
+  const xt=R.excl.reduce((a,c)=>a+c.k.reduce((b,k)=>b+k[1],0),0),xn=R.excl.reduce((a,c)=>a+c.k.length,0);
+  return`<div class="box rp"><h3>${+mm}월 분석 리포트 <small>마감 자료 직접 분석 · ${esc(R.at)} · 쿠팡 AI 광고라 대응은 목표 ROAS·일예산·제외 키워드·상품 ON/OFF만</small></h3>
+  <h2 style="margin:4px 0 8px">${esc(R.title)}</h2><ol class="ins">${R.lead.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${R.warn?`<p class="msg err" style="margin:8px 0">${esc(R.warn)}</p>`:''}
+  <h4 class="rp-g">품목별 광고 손익 <small class="note">손익분기 ROAS = 광고 판매단가 ÷ 배송비 뺀 개당 이익</small></h4><div class="scroll"><table><tr><th>품목</th><th class="n">개당 이익(배송 후)</th><th class="n">손익분기 ROAS</th><th class="n">실현 ROAS</th><th class="n">현재 목표</th><th class="n">광고 1개당 광고비</th><th class="n">광고 후 순이익</th><th>판단</th></tr>${T}<tr class="gt"><td>합계</td><td></td><td></td><td></td><td></td><td></td><td class="n">${WN(tot)}</td><td></td></tr></table></div>
+  ${A}<p class="note" style="margin-top:10px"><b>예상 효과</b> · ${esc(R.effect)}</p>
+  <h4 class="rp-g">제외 키워드 등록 목록 <small class="note">${xn}개 · 11월 광고비 ${W(xt)}원 · 경쟁사·다른 제품만 · 자사·대표 키워드와 판매가 난 경쟁사 키워드는 넣지 않음 · 클릭 1~3번짜리 일반 키워드는 우연일 수 있어 뺌</small></h4>${X}</div>`}
 function seedDL(docs){try{if(CH=='nv'||docs.dl||localStorage.getItem(LK('cpad_dlseed'))||(S.dl.blocks||[]).length)return;S.dl=JSON.parse(JSON.stringify(DEF_DL));localStorage.setItem(LK('cpad_dlseed'),'1');save(['dl']);renderAll()}catch(e){}}
 async function initStore(){
   try{const raw=localStorage.getItem(LK('cpad'));if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
   fix();renderAll();setSt('이 브라우저에 저장됨');
   try{const r=await kvGet(),ct=r.headers.get('content-type')||'';
     if(ct.includes('json')){if(r.status==401){mode='kvauth';showKey(KEY()?'비밀번호가 맞지 않습니다.':'');setSt('팀 비밀번호 필요');return}
-      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125().then(fix1203);return}
+      if(r.ok){const j=await r.json();await useKV(j.docs);seedDL(j.docs||{});fix1125().then(fix1203);loadRep();return}
       if(r.status==503){const j=await r.json().catch(()=>({}));setSt(j.error=='no_kv'?'공용 저장소 미설정 · 이 브라우저에만 저장':'팀 비밀번호 미설정 · 이 브라우저에만 저장')}}}catch(e){}
   if(mode!='local')return;
   try{const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
@@ -617,7 +631,7 @@ function rDash(){DPL=null;const el=$('#t-dash'),[yy,mm]=cur.split('-'),X=analyze
   if(X){const T=X.T,ec=X.ec,per=ec&&ec.from?`${ec.from.slice(5).replace('-','/')}~${ec.to.slice(5).replace('-','/')}`:'';
     const head=X.ec?`${+mm}월${per?`(${per})`:''} 실이익 ${WN(T.after)}원 · 매출이익 ${MAN(T.p)}원에서 광고비 ${MAN(T.c)}원·배송비 ${MAN(T.sh)}원 차감`:`${+mm}월 광고 ROAS ${P(T.c?T.a/T.c*100:null)} · 광고비 ${W(T.c)}원`;
     html+=`<h2 class="${X.ec&&T.after<0?'dn':''}">${esc(head)}</h2><p class="sub">${X.ec?`${ec.manual?'직접 입력':'이카운트 '+esc(ec.who||'')} ${per}${ec.daily?` (일자 자료 ${ec.daily}일 합산)`:''} · 품목 ${X.rows.length}줄`:''}${X.ec&&X.ad?' · ':''}${X.ad?`쿠팡 광고 ${W(X.ad.rows)}행${X.ad.daily?` (${X.ad.daily}일 합산)`:''}${CH=='cp'?` · 전환 ${S.cfg.win==1?'1일':'14일'} 기준`:''}${S.cfg.vat?' · 광고비 VAT 포함':''}`:''}</p>
-    ${kpis(X)}${(()=>{try{const D=paData(),PL=planFor(D,'mon',cur);if(!PL)return'';DPL={J:PL.J,rp:D.RP[cur]||{}};return PL.h}catch(e){return''}})()}<details class="box"><summary>숫자 요약 <small>배송비 미입력·마이너스 이익 품목 등</small></summary><ol class="ins">${insights(X).map(s=>`<li>${s}</li>`).join('')}</ol></details>
+    ${kpis(X)}${repBox(cur)}${(()=>{try{const D=paData(),PL=planFor(D,'mon',cur);if(!PL)return'';DPL={J:PL.J,rp:D.RP[cur]||{}};return REP[cur]?`<details class="box"><summary>자동 계산 제안 <small>정해진 규칙으로 계산한 참고용 · 위 분석 리포트가 우선</small></summary>${PL.h}</details>`:PL.h}catch(e){return''}})()}<details class="box"><summary>숫자 요약 <small>배송비 미입력·마이너스 이익 품목 등</small></summary><ol class="ins">${insights(X).map(s=>`<li>${s}</li>`).join('')}</ol></details>
     <div class="box"><h3>품목별 실이익 <small>흰 칸 직접 입력(파란 칸 = 직접 고친 값, 지우면 파일 값) · 회색 칸 자동 계산 · 실이익 = 매출이익 − 배송비 − 광고비</small><span style="flex:1"></span><button class="b s p" id="madd">+ 품목 직접 추가</button></h3>${prodTable(X)}</div>`;
     if(X.ad){const A=X.ad,v=VAT(),tb=(rows,label)=>{const t=z7();rows.forEach(([,x])=>add7(t,x));
         return`<table><tr><th>${label}</th><th class="n">광고비</th><th class="n">광고매출</th><th class="n">ROAS</th><th class="n">클릭</th><th class="n">CPC</th><th class="n">판매수량</th></tr>${[...rows,['합계',t,1]].map(([k,x,g])=>`<tr class="${g?'gt':''}"><td class="${g?'':'w'}">${esc(k)}</td><td class="n">${W(x.c*v)}</td><td class="n">${W(AW(x))}</td><td class="n">${P(x.c?AW(x)/x.c/v*100:null)}</td><td class="n">${W(x.k)}</td><td class="n">${x.k?W(x.c*v/x.k):'–'}</td><td class="n">${W(OW(x))}</td></tr>`).join('')}</table>`};
@@ -1008,7 +1022,7 @@ function rPa(){const sec=tab=='pm'?'pm':'pw',el=$('#t-'+sec),D=paData(),mode=sec
    <span class="note">${mode=='wk'?'주간 탭 자료 기준':'대시보드(이카운트·광고 리포트·직접 입력) 기준'} · 순이익 = 매출이익 − 배송비 − 광고비</span></div>`;
   if(!list.length){el.innerHTML=h+'<div class="box pad">이 기준으로 볼 품목 자료가 없습니다.</div>';return}
   const T=sumV(list.map(x=>x.t)),last=per[per.length-1];
-  const PL=planFor(D,mode,last),J=PL.J,tgtOf=PL.tgtOf;h+=PL.h;
+  const PL=planFor(D,mode,last),J=PL.J,tgtOf=PL.tgtOf;if(mode=='mon'&&REP[last])h+=repBox(last)+`<details class="box"><summary>자동 계산 제안 <small>정해진 규칙으로 계산한 참고용 · 위 분석 리포트가 우선</small></summary>${PL.h}</details>`;else h+=PL.h;
   h+=`<div class="box"><h3>전체 품목 비교 <small>${lab(per[0])} ~ ${lab(last)} 합계 · 줄을 누르면 아래에 품목 상세</small></h3><div class="scroll"><table class="pv"><thead><tr><th>품목</th><th class="n">기간</th><th class="n">광고비</th><th class="n">전환매출</th><th class="n">ROAS</th><th class="n">매출액</th><th class="n">매출액 ROAS</th><th class="n">매출이익</th><th class="n">배송비</th><th class="n">배송비 차감이익</th><th class="n">순이익</th><th class="n">순이익률</th><th class="n">최근(${lab(last)}) 순이익</th><th>추세</th></tr></thead><tbody>
    ${list.map(({p,vs,t})=>{const lv=src(p)[last],sp=per.map(x=>src(p)[x]?src(p)[x].after:null);return`<tr data-pid="${esc(p.pid)}" tabindex="0" class="${p.pid==pid?'on':''}" style="cursor:pointer"><td class="w">${esc(p.name)}</td><td class="n">${vs.length}</td><td class="n">${W(t.c)}</td><td class="n">${W(t.as)}</td><td class="n">${P(t.c?t.as/t.c*100:null)}</td><td class="n">${W(t.s)}</td><td class="n">${P(t.c&&t.s?t.s/t.c*100:null)}</td><td class="n">${WN(t.p)}</td><td class="n">${W(t.sh)}</td><td class="n ${t.p-t.sh<0?'dn':''}">${WN(t.p-t.sh)}</td><td class="n ${t.after<0?'dn':''}"><b>${WN(t.after)}</b></td><td class="n">${P1(t.s?t.after/t.s*100:null)}</td><td class="n ${lv&&lv.after<0?'dn':''}">${lv?WN(lv.after):'–'}</td><td>${spark(sp)}</td></tr>`}).join('')}
    <tr class="gt"><td>합계</td><td></td><td class="n">${W(T.c)}</td><td class="n">${W(T.as)}</td><td class="n">${P(T.c?T.as/T.c*100:null)}</td><td class="n">${W(T.s)}</td><td class="n">${P(T.c&&T.s?T.s/T.c*100:null)}</td><td class="n">${WN(T.p)}</td><td class="n">${W(T.sh)}</td><td class="n">${WN(T.p-T.sh)}</td><td class="n">${WN(T.after)}</td><td class="n">${P1(T.s?T.after/T.s*100:null)}</td><td class="n">${WN(list.reduce((a,x)=>a+(src(x.p)[last]?src(x.p)[last].after:0),0))}</td><td></td></tr></tbody></table></div></div>`;
@@ -1365,6 +1379,7 @@ drop.addEventListener('drop',e=>{e.preventDefault();readFiles([...e.dataTransfer
 $('#adscope').onchange=e=>{if(e.target.value=='day'&&!$('#addate').value)$('#addate').value=TODAY};
 $('#apply').onclick=apply;$('#cancel').onclick=()=>{$('#mapbox').hidden=true;pend=null};
 const copy=async(t,btn)=>{try{await navigator.clipboard.writeText(t);const o=btn.textContent;btn.textContent='복사됨';setTimeout(()=>btn.textContent=o,1500)}catch(e){btn.textContent='복사 안 됨'}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-repx]');if(!b)return;e.preventDefault();e.stopPropagation();const[m,i]=b.dataset.repx.split('|'),c=REP[m]&&REP[m].excl[+i];if(c)copy(c.k.map(k=>k[0]).join('\n'),b)});
 
 /* 올린 자료 + 광고 상품 연결 */
 function rUp(){const ms=Object.keys(S.mon).sort().reverse(),dsA=Object.keys(S.day).sort().reverse();
@@ -1981,7 +1996,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261203-112124';
+const BUILD='20261203-113752';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
