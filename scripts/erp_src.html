@@ -56,6 +56,7 @@ tr.ret td{color:var(--red)}
     <button data-t="dash" aria-selected="true">대시보드</button>
     <button data-t="sale">매출 검색</button>
     <button data-t="mon">월별 매출</button>
+    <button data-t="ship">택배비 뺀 이익</button>
     <button data-t="stock">재고 현황</button>
     <button data-t="inv">재고 관리</button>
     <button data-t="cost">원가 관리</button>
@@ -75,6 +76,7 @@ tr.ret td{color:var(--red)}
   <section id="t-dash"></section>
   <section id="t-sale" hidden></section>
   <section id="t-mon" hidden></section>
+  <section id="t-ship" hidden></section>
   <section id="t-stock" hidden></section>
   <section id="t-inv" hidden></section>
   <section id="t-cost" hidden></section>
@@ -101,13 +103,13 @@ const KEY=()=>{try{return localStorage.getItem('cpad_key')||''}catch(e){return''
 
 
 /* ===== 상태 ===== */
-const D={keys:[],cfg:{},s:{},p:{},t:{}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
+const D={keys:[],cfg:{},s:{},p:{},t:{},f:{}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
 const ADM={pw:null};try{ADM.pw=localStorage.getItem('cpad_admpw')||sessionStorage.getItem('cpad_admpw')}catch(e){}
 const st=t=>$('#st').textContent=t;
 async function api(q,opt){const r=await fetch(API+q,{cache:'no-store',...opt,headers:{'content-type':'application/json','x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||''),...(opt&&opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error||r.status),{j,status:r.status});return j}
 async function load(){st('불러오는 중…');
-  try{const{keys}=await api('');D.keys=keys;const T=keys.filter(k=>k[0]=='t').sort(),want=keys.filter(k=>k=='cfg'||k[0]=='s'||k[0]=='p').concat(T.slice(-2));
-    const docs=want.length?(await api('&k='+want.join(','))).docs:{};D.s={};D.p={};D.t={};D.cfg={};
+  try{const{keys}=await api('');D.keys=keys;const T=keys.filter(k=>k[0]=='t').sort(),want=keys.filter(k=>k=='cfg'||k[0]=='s'||k[0]=='p'||k[0]=='f').concat(T.slice(-2));
+    const docs=want.length?(await api('&k='+want.join(','))).docs:{};D.s={};D.p={};D.t={};D.f={};D.cfg={};
     for(const[k,v]of Object.entries(docs)){if(!v)continue;if(k=='cfg')D.cfg=v;else D[k[0]][k.slice(1)]=v}
     st('저장소 연결됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){st('저장소에 연결하지 못했습니다');}
@@ -245,6 +247,23 @@ function rSale(){const sec=$('#t-sale');if(!Object.keys(D.s).length){sec.innerHT
     else if(k=='all'){F.f=fd;F.t=ld}else{F.t=ld;F.f=addD(ld,-(+k)+1)}rSale()})}
 
 /* ===== 월별 매출 ===== */
+/* ===== 택배비 뺀 이익: 매출 이익(판매금액−원가)에서 택배사 집하배송조회 운임을 뺌 ===== */
+const frOf=m=>{const F=D.f[m];if(!F)return null;const o={n1:0,c1:0,n2:0,c2:0,ex:0};Object.values(F.D).forEach(v=>{o.n1+=v[0];o.c1+=v[1];o.n2+=v[2];o.c2+=v[3];o.ex+=v[4]});o.fee=o.c1+o.c2+o.ex;o.n=o.n1+o.n2;return o};
+function rShip(){const sec=$('#t-ship'),ms=months(),m=UI.m;
+  const Mrows=ms.map(mm=>{const S=monthSum(mm)||{a:0,ca:0,pf:0},F=frOf(mm);return{m:mm,a:S.a,ca:S.ca,pf:S.pf,fee:F?F.fee:null,n:F?F.n:null,net:F?S.pf-F.fee:null,mg:S.a&&F?(S.pf-F.fee)/S.a:null,fr:S.a&&F?F.fee/S.a:null,per:F&&F.n?F.fee/F.n:null}});
+  const has=Mrows.filter(r=>r.fee!=null),MT={m:'합계',a:has.reduce((s,r)=>s+r.a,0),ca:has.reduce((s,r)=>s+r.ca,0),pf:has.reduce((s,r)=>s+r.pf,0),fee:has.reduce((s,r)=>s+r.fee,0),n:has.reduce((s,r)=>s+r.n,0)};MT.net=MT.pf-MT.fee;MT.mg=MT.a?MT.net/MT.a:null;MT.fr=MT.a?MT.fee/MT.a:null;MT.per=MT.n?MT.fee/MT.n:null;
+  const cM=[{h:'월',k:'m',t:'s'},{h:'판매금액(공급가)',k:'a',t:'w'},{h:'원가금액',k:'ca',t:'w'},{h:'이익금액(택배비 전)',k:'pf',t:'w'},{h:'택배 건수',k:'n',t:'n'},{h:'택배비',k:'fee',t:'w'},{h:'건당 택배비',k:'per',t:'w'},{h:'택배비 / 매출',k:'fr',t:'p'},{h:'택배비 뺀 이익',k:'net',t:'w'},{h:'택배비 뺀 이익률',k:'mg',t:'p'}];
+  let h=`<h2>택배비 뺀 이익</h2><p class="sub">이익금액(판매금액 − 원가, 공급가 기준)에서 택배사 <b>집하배송조회</b>의 운임(집하 + 배송(반품 등) + 제주·도서·산간 추가운임)을 뺀 금액입니다. 택배비는 업로드 탭에 집하배송조회 엑셀을 올리면 들어갑니다(관리자). 기존 이익 화면은 그대로입니다.</p>`;
+  h+=tbl('sh-mon','월별','택배비 자료가 있는 달만 합계',cM,Mrows.filter(r=>r.fee!=null||r.m==m),MT);
+  const F=m&&D.f[m],S=m&&D.s[m];
+  if(m&&(F||S)){const by={};(S?rowsOf(m):[]).forEach(r=>{const d=+r.d.slice(8),o=by[d]||(by[d]={a:0,ca:0,pf:0});o.a+=r.a;o.ca+=r.ca;o.pf+=r.pf});
+    const days=[...new Set([...Object.keys(by),...Object.keys(F?F.D:{})].map(Number))].sort((a,b)=>a-b);
+    const R=days.map(d=>{const o=by[d]||{a:0,ca:0,pf:0},v=F&&F.D[d]||[0,0,0,0,0],fee=v[1]+v[3]+v[4];return{d:`${+m.slice(5)}/${d}`,a:o.a,ca:o.ca,pf:o.pf,n1:v[0],n2:v[2],c1:v[1],c2:v[3],ex:v[4],fee,net:o.pf-fee,mg:o.a?(o.pf-fee)/o.a:null}});
+    const T={d:'합계'};['a','ca','pf','n1','n2','c1','c2','ex','fee','net'].forEach(k=>T[k]=R.reduce((s,r)=>s+r[k],0));T.mg=T.a?T.net/T.a:null;
+    const lump=S&&S.L.some(l=>S.C[l[2]]=='(거래처 미확인)'&&l[0]==mEnd(m));
+    h+=tbl('sh-day',`${+m.slice(5)}월 일자별`,lump?`${+m.slice(5)}/27~${+m.slice(5)}/30 매출은 일별 자료가 없어 ${+m.slice(5)}/${mEnd(m)}에 모여 있음 — 그 사이 날짜는 택배비만 보임`:'',[{h:'날짜',k:'d',t:'s'},{h:'판매금액',k:'a',t:'w'},{h:'원가금액',k:'ca',t:'w'},{h:'이익금액(택배비 전)',k:'pf',t:'w'},{h:'집하 건수',k:'n1',t:'n'},{h:'집하 운임',k:'c1',t:'w'},{h:'배송(반품 등) 건수',k:'n2',t:'n'},{h:'배송 운임',k:'c2',t:'w'},{h:'제주·도서·산간',k:'ex',t:'w'},{h:'택배비 합계',k:'fee',t:'w'},{h:'택배비 뺀 이익',k:'net',t:'w'},{h:'택배비 뺀 이익률',k:'mg',t:'p'}],R,T)}
+  else h+=`<div class="box"><p class="note pad">${m?`${m.slice(0,4)}년 ${+m.slice(5)}월`:'이 달'} 택배비 자료가 없습니다. 업로드 탭에 택배사 집하배송조회 엑셀을 올려 주세요.</p></div>`;
+  sec.innerHTML=h}
 function rMon(){const sec=$('#t-mon'),ms=months();if(!ms.length){sec.innerHTML=emptyMsg();return}
   const rows=ms.map(m=>({m,...monthSum(m),rg:rangeTxt(m),cc:D.s[m]?D.s[m].C.length:null}));
   const T=totG(rows,{m:'합계'});T.ra=rows.reduce((s,r)=>s+(r.ra||0),0);
@@ -394,9 +413,9 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')closeDlg()});
 function fixMonth(){const ms=months();if(!UI.m||!ms.includes(UI.m))UI.m=ms[ms.length-1]||null}
 function render(){const ms=months(),b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textContent=ADM.pw?'관리자 모드 · 잠그기':'관리자';
   $('#mp').innerHTML=ms.map(m=>`<option value="${m}"${m==UI.m?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')||'<option>자료 없음</option>';
-  $('#mbar').hidden=!['dash','cost'].includes(UI.tab);$('#src').textContent=UI.m?'매출 자료 '+rangeTxt(UI.m):'';
+  $('#mbar').hidden=!['dash','cost','ship'].includes(UI.tab);$('#src').textContent=UI.m?'매출 자료 '+rangeTxt(UI.m):'';
   $$('#nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==UI.tab));$$('main>section').forEach(s=>s.hidden=s.id!='t-'+UI.tab);
-  ({dash:rDash,sale:rSale,mon:rMon,stock:rStock,inv:rInv,cost:rCost,up:rUp})[UI.tab]()}
+  ({dash:rDash,sale:rSale,mon:rMon,ship:rShip,stock:rStock,inv:rInv,cost:rCost,up:rUp})[UI.tab]()}
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;UI.tab=b.dataset.t;try{history.replaceState(null,'','#'+UI.tab)}catch(x){}render();scrollTo(0,0)};
 $('#mp').onchange=e=>{UI.m=e.target.value;render()};
 $('#pv').onclick=()=>{const ms=months(),i=ms.indexOf(UI.m);if(i>0){UI.m=ms[i-1];render()}};$('#nx').onclick=()=>{const ms=months(),i=ms.indexOf(UI.m);if(i<ms.length-1){UI.m=ms[i+1];render()}};

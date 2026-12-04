@@ -176,7 +176,7 @@ export async function onRequest({ request, env }) {
 
   /* ERP (이카운트 자료: 매출·재고) — 보기는 누구나, 올리기·고치기·지우기는 관리자만 */
   if (qp.get('ns') === 'erp') {
-    const P = 'erp:doc:', okE = k => /^(cfg|s\d{4}-\d{2}|p\d{4}-\d{2}|t\d{4}-\d{2}-\d{2})$/.test(k);
+    const P = 'erp:doc:', okE = k => /^(cfg|s\d{4}-\d{2}|p\d{4}-\d{2}|f\d{4}-\d{2}|t\d{4}-\d{2}-\d{2})$/.test(k);
     if (request.method === 'GET') {
       let names = []; let cursor;
       do { const l = await env.DB.list({ prefix: P, cursor }); l.keys.forEach(x => names.push(x.name.slice(P.length))); cursor = l.list_complete ? null : l.cursor; } while (cursor);
@@ -195,7 +195,7 @@ export async function onRequest({ request, env }) {
           const A = r.ok ? await r.json() : null;
           if (A && A.id && !(await env.DB.get('erp:applied:' + A.id))) {
             await env.DB.put('erp:applied:' + A.id, 'running');
-            const need = names.filter(k => k[0] === 's' || k[0] === 't'), docs = {};
+            const need = names.filter(k => k[0] === 's' || k[0] === 't' || k[0] === 'f'), docs = {};
             for (const k of need) docs[k] = await env.DB.get(P + k, 'json');
             const log = [], pre = {}, orig = {}; for (const k of need) if (docs[k]) orig[k] = JSON.stringify(docs[k]);
             if (A.supply) for (const k of need) if (k[0] === 's' && docs[k]) { const n = globalThis.ECP.toSupply(docs[k]); if (n) { pre[k] = docs[k]; log.push(k + ' 공급가로 ' + n + '줄') } }

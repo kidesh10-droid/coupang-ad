@@ -16,6 +16,15 @@ const ECP = {
   /* 시트 하나 → {kind:'sale'|'item'|'stock', ...} | {kind:null, why} */
   sheet(A, fname, sname) {
     A = (A || []).map(r => (r || []).map(v => v instanceof Date ? iso(v) : v));
+    /* 택배 집하배송조회(일자별 집하·배송 건수와 운임) → {kind:'freight', D:{'YYYY-MM-DD':[집하건수, 집하운임, 배송건수, 배송운임, 추가운임(제주·도서·산간)]}} */
+    const fh = A.findIndex(r => (r || []).some(v => /^집배송일자$/.test(T(v))));
+    if (fh >= 0) { const H = A[fh].map(T), H2 = (A[fh + 1] || []).map(T), id = H.findIndex(h => h == '집배송일자'), grp = {}; let g = '';
+      H.forEach((h, i) => { if (h) g = h; (grp[g] = grp[g] || []).push(i) });
+      const at = (gn, sub) => (grp[gn] || []).find(i => H2[i] == sub), money = gn => (grp[gn] || []).filter(i => /선불|착불|신용|본사신용/.test(H2[i]));
+      const D = {}; for (const r of A.slice(fh + 2)) { const ds = dates(T(r[id]))[0]; if (!ds) continue; const v = i => i == null ? 0 : num(r[i]);
+        const ex = ['제주운임', '연륙도서료', '산간료'].reduce((s, gn) => s + money(gn).reduce((a, i) => a + v(i), 0), 0);
+        D[ds] = [v(at('집하', '수량')), v(at('집하', '운임합계')), v(at('배송', '수량')), v(at('배송', '운임합계')), ex] }
+      return Object.keys(D).length ? { kind: 'freight', D } : { kind: null, why: '집배송일자 줄이 없음' } }
     const hi = A.findIndex(r => { const h = r.map(T); return h.some(x => /^품목(코드|명)/.test(x)) && h.some(x => /수량|재고|판매|금액|공급가액/.test(x)) });
     if (hi < 0) return { kind: null, why: A.some(r => (r || []).some(v => /^거래처(코드|명)$/.test(T(v)))) ? '거래처별 합계 자료라 품목을 알 수 없음 — 거래처·품목이 함께 있는 일별이익현황으로 올려 주세요' : '품목코드·품목명 열이 있는 제목 줄을 못 찾음' };
     const H = A[hi].map(T), H2 = (A[hi + 1] || []).map(T), title = A.slice(0, hi).map(r => r.map(T).filter(Boolean).join(' ')).join(' ');
@@ -96,6 +105,10 @@ const ECP = {
         log.push(`품목별 이익 ${x.from.slice(5).replace('-', '/')}~${to.slice(5).replace('-', '/')} · ${x.R.length}품목을 매출에 넣음${x.from != to ? ` (여러 날 합계라 ${to.slice(5).replace('-', '/')} 하루에 모아 넣음 — 날짜·거래처별로 보려면 일별이익현황으로 올려 주세요)` : ' (거래처는 일별이익현황을 올리면 채워짐)'}`) }
       if (x.kind == 'custday') { const m = x.date.slice(0, 7), k = 's' + m, doc = out[k] || docs[k]; if (!doc) { log.push('거래처 합계: 그 달 매출이 없어 건너뜀'); continue }
         out[k] = { ...doc, CD: { ...(doc.CD || {}), [+x.date.slice(8)]: x.R }, at: Date.now() }; log.push(`${x.date} 거래처별 합계 ${x.R.length}곳 반영 (품목은 따로)`); continue }
+      if (x.kind == 'freight') { const byM = {}; Object.entries(x.D).forEach(([d, v]) => { (byM[d.slice(0, 7)] = byM[d.slice(0, 7)] || {})[+d.slice(8)] = v });
+        for (const [m, dd] of Object.entries(byM)) { const k = 'f' + m, doc = out[k] || docs[k] || { m, D: {} }; out[k] = { m, D: { ...doc.D, ...dd }, at: Date.now() };
+          const t = Object.values(dd).reduce((s, v) => s + v[1] + v[3] + v[4], 0), n = Object.values(dd).reduce((s, v) => s + v[0] + v[2], 0);
+          log.push(`택배비 ${m} · ${Object.keys(dd).length}일 · ${n.toLocaleString()}건 ${Math.round(t).toLocaleString()}원 반영`) } continue }
       if (x.kind == 'stock') { const d = x.date || TODAY, k = 't' + d, doc = out[k] || docs[k] || { d, W: {} }; const Wn = { ...doc.W };
         Object.entries(x.W).forEach(([w, rows]) => { Wn[w] = rows; log.push(`재고 ${d} ${w} · ${rows.length}품목 ${rows.reduce((s, r) => s + r[2], 0).toLocaleString()}개 반영${x.date ? '' : ' (기준일을 못 찾아 오늘 날짜로)'}`) });
         out[k] = { d, W: Wn, at: Date.now() } } }
@@ -113,7 +126,7 @@ const ECP = {
     if (!res.length) return { log, n: 0 };
     const H = { 'content-type': 'application/json', 'x-team-key': opt.key || '', 'x-admin-key': encodeURIComponent(opt.pw || '') };
     const { keys } = await fetch(api, { cache: 'no-store', headers: H }).then(r => r.json());
-    const want = keys.filter(k => k[0] == 's').concat(keys.filter(k => k[0] == 't').sort().slice(-1));
+    const want = keys.filter(k => k[0] == 's' || k[0] == 'f').concat(keys.filter(k => k[0] == 't').sort().slice(-1));
     res.forEach(x => { if (x.kind == 'stock') { const k = 't' + (x.date || TODAY); if (keys.includes(k) && !want.includes(k)) want.push(k) } });
     const docs = want.length ? (await fetch(api + '&k=' + want.join(','), { cache: 'no-store', headers: H }).then(r => r.json())).docs : {};
     const out = ECP.apply(res, docs, log);
