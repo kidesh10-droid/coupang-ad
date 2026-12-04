@@ -426,8 +426,9 @@ function adCode(nm,auto,camps){const m=S.map[nm];if(m)return m=='-'?null:m;const
 function feeName(nm){if(CH=='nv')return nvFee(nm);const SL=shipList(),m=matchAll([nm],SL.map((x,i)=>[String(i),x[0],0,0,0]))[nm];return m!=null?n(SL[+m][1]):null}
 function build(items,ad,ov){const v=VAT(),FE=fees(),rows={},un=[];
   const row=(code,name)=>{const g=grpOf(code,name),key=g?'g:'+g.name:code;
-    return rows[key]||(rows[key]={key,code:g?(g.code||code):code,name:g?g.name:(name||S.names[code]||code),grp:!!g,mem:new Set(),q:0,s:0,p:0,sh:0,nofee:0,c:0,a:0,o:0,k:0,i:0,camps:new Set(),ads:0})};
-  for(const[code,name,q,s,p]of items){const r=row(code,name);r.mem.add(code);r.q+=q;r.s+=s;r.p+=p;const f=FE[code];if(f)r.sh+=f.f*Math.max(q,0);else if(q>0)r.nofee+=q}
+    return rows[key]||(rows[key]={key,code:g?(g.code||code):code,name:g?g.name:(name||S.names[code]||code),grp:!!g,mem:new Set(),det:{},q:0,s:0,p:0,sh:0,nofee:0,c:0,a:0,o:0,k:0,i:0,camps:new Set(),ads:0})};
+  for(const[code,name,q,s,p]of items){const r=row(code,name);r.mem.add(code);r.q+=q;r.s+=s;r.p+=p;const f=FE[code];if(f)r.sh+=f.f*Math.max(q,0);else if(q>0)r.nofee+=q;
+    const d=r.det[code]||(r.det[code]={code,name:name||S.names[code]||code,q:0,s:0,p:0,sh:0,nofee:0});d.q+=q;d.s+=s;d.p+=p;if(f)d.sh+=f.f*Math.max(q,0);else if(q>0)d.nofee+=q}
   if(ad){const names=Object.keys(ad.prods).filter(nm=>ad.prods[nm].c>0||AW(ad.prods[nm])>0),cat=catalog();
     const sales={};for(const it of items)sales[it[0]]=it[3];cat.forEach(c=>c[3]=sales[c[0]]||0);
     const auto=cat.length?matchAll(names,cat):{};
@@ -630,7 +631,9 @@ function prodTable(X,opt={}){const sm=X.sm,cat=catalog();
    <td class="n c ${r.tgt&&r.c&&r.a/r.c*100<r.tgt?'dn':''}">${r.c?P(r.a/r.c*100):''}</td><td class="n c">${r.c&&r.s?P(r.s/r.c*100):''}</td><td class="in"><input data-mk="${esc(r.key)}" data-f="tgt" inputmode="numeric" value="${r.tgt?W(r.tgt):''}" placeholder="%" aria-label="${esc(r.name)} 목표 ROAS"></td>
    <td class="n c ${r.after<0?'dn':''}"><b>${WN(r.after)}</b></td><td class="n c">${P1(r.s?r.after/r.s*100:null)}</td><td>${ratioBar(r.c+r.sh,r.p)}</td><td>${(()=>{const j=DPL&&DPL.J[DPL.rp[r.key]];return j?`<span class="chip ${ST[j.st][1]}" title="${esc(j.acts[0]?j.acts[0].t:'')}">${ST[j.st][0]}</span>${j.rec?`<small style="display:block;color:var(--mute)">권장 ${P(j.rec)}</small>`:''}`:verdict(r)})()}</td>
    <td>${r.man?`<button class="b s r" data-mreset="${esc(r.key)}" aria-label="품목 삭제" title="삭제">×</button>`:r.ov&&Object.keys(r.ov).length?`<button class="b s" data-mreset="${esc(r.key)}" title="직접 입력한 값 지우고 파일 값으로">↺</button>`:''}</td></tr>`;
-  const lineC=r=>line(r)+cmSub(r.cm,t=>`<td></td><td></td><td></td><td></td><td class="n">${W(t.c)}</td><td class="n">${W(t.as)}</td><td class="n">${P(t.c?t.as/t.c*100:null)}</td><td colspan="8" class="note">노출 ${W(t.imp)} · 클릭 ${W(t.clk)} · CPC ${t.clk?W(t.c/t.clk):'–'} · 전환 ${W(t.conv)}건</td>`);
+  /* 합산 그룹 아래 품목별(판매수량·매출·이익·배송비) — 광고비는 묶음 전체에만 있음 */
+  const memSub=r=>{const L=r.grp&&r.det?Object.values(r.det).filter(d=>d.q||d.s||d.p).sort((a,b)=>b.s-a.s):[];return L.length>=2?L.map(d=>`<tr class="cmr"><td class="w" style="padding-left:22px"><small style="display:inline;color:var(--mute)">└ 품목</small> ${esc(d.name)} <small style="display:inline;color:var(--mute)">${esc(d.code)}</small></td><td class="n">${W(d.q)}</td><td class="n">${W(d.s)}</td><td class="n">${WN(d.p)}</td><td class="n">${d.nofee?'미입력':W(d.sh)}</td><td colspan="5" class="note">매출 비중 ${P1(r.s?d.s/r.s*100:null)} · 판매 비중 ${P1(r.q?d.q/r.q*100:null)} · 광고비는 묶음 전체 기준</td><td class="n ${d.p-d.sh<0?'dn':''}" title="광고비 빼기 전">${WN(d.p-d.sh)}<small style="display:block;color:var(--mute)">광고 전</small></td><td class="n">${P1(d.s?(d.p-d.sh)/d.s*100:null)}</td><td colspan="3"></td></tr>`).join(''):''};
+  const lineC=r=>line(r)+memSub(r)+cmSub(r.cm,t=>`<td></td><td></td><td></td><td></td><td class="n">${W(t.c)}</td><td class="n">${W(t.as)}</td><td class="n">${P(t.c?t.as/t.c*100:null)}</td><td colspan="8" class="note">노출 ${W(t.imp)} · 클릭 ${W(t.clk)} · CPC ${t.clk?W(t.c/t.clk):'–'} · 전환 ${W(t.conv)}건</td>`);
   const tot=(L,label,cls,extra={})=>{const o={q:sm(L,'q'),s:sm(L,'s'),p:sm(L,'p'),sh:sm(L,'sh'),c:sm(L,'c')+(extra.c||0),a:sm(L,'a')+(extra.a||0)};o.after=o.p-o.sh-o.c;
     return`<tr class="${cls}"><td>${label}</td><td class="n">${W(o.q)}</td><td class="n">${W(o.s)}</td><td class="n">${WN(o.p)}</td><td class="n">${W(o.sh)}</td><td class="n">${W(o.c)}</td><td class="n">${W(o.a)}</td><td class="n">${P(o.c?o.a/o.c*100:null)}</td><td class="n">${P(o.c&&o.s?o.s/o.c*100:null)}</td><td></td><td class="n ${o.after<0?'dn':''}">${WN(o.after)}</td><td class="n">${P1(o.s?o.after/o.s*100:null)}</td><td>${ratioBar(o.c+o.sh,o.p)}</td><td></td><td></td></tr>`};
   const sec=t=>`<tr class="sec"><td colspan="15">${t}</td></tr>`;
@@ -2022,7 +2025,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261204-100131';
+const BUILD='20261204-101845';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
