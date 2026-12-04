@@ -61,6 +61,19 @@ export async function onRequest({ request, env }) {
     return json({ error: 'bad' }, 400);
   }
 
+  /* 월별 광고비 요약 (ERP 대시보드용): 쿠팡·네이버 장부의 월 자료에서 광고비·광고매출만 꺼냄 */
+  if (qp.get('adsum')) {
+    const out = {};
+    for (const [nm, pre] of [['cp', ''], ['nv', 'nv:']]) {
+      const o = out[nm] = {}; let cursor;
+      do { const l = await env.DB.list({ prefix: pre + 'doc:m', cursor });
+        for (const x of l.keys) { const m = x.name.slice((pre + 'doc:m').length); if (!/^\d{4}-\d{2}$/.test(m)) continue;
+          const v = await env.DB.get(x.name, 'json'), A = v && v.mon && v.mon.ad; if (A && A.tot) o[m] = { c: Math.round(+A.tot.c || 0), a: Math.round(+(A.tot.a14 ?? A.tot.a1 ?? 0)), from: A.from || null, to: A.to || null } }
+        cursor = l.list_complete ? null : l.cursor } while (cursor);
+    }
+    return json(out);
+  }
+
   /* 버전 기록 · 복구 (관리자만) */
   const hq = qp.get('hist');
   if (hq) {

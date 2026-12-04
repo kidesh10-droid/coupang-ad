@@ -208,7 +208,7 @@ tr.ret td{color:var(--red)}
 </main>
 <div id="dlg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
-<script src="/erp/ecp.js?v=20261204-112303"></script>
+<script src="/erp/ecp.js?v=20261204-113107"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -227,7 +227,7 @@ const KEY=()=>{try{return localStorage.getItem('cpad_key')||''}catch(e){return''
 
 
 /* ===== 상태 ===== */
-const D={keys:[],cfg:{},s:{},p:{},t:{},f:{}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
+const D={keys:[],cfg:{},s:{},p:{},t:{},f:{},ad:{cp:{},nv:{}}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
 const ADM={pw:null};try{ADM.pw=localStorage.getItem('cpad_admpw')||sessionStorage.getItem('cpad_admpw')}catch(e){}
 const st=t=>$('#st').textContent=t;
 async function api(q,opt){const r=await fetch(API+q,{cache:'no-store',...opt,headers:{'content-type':'application/json','x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||''),...(opt&&opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error||r.status),{j,status:r.status});return j}
@@ -235,6 +235,7 @@ async function load(){st('불러오는 중…');
   try{const{keys}=await api('');D.keys=keys;const T=keys.filter(k=>k[0]=='t').sort(),want=keys.filter(k=>k=='cfg'||k[0]=='s'||k[0]=='p'||k[0]=='f').concat(T.slice(-2));
     const docs=want.length?(await api('&k='+want.join(','))).docs:{};D.s={};D.p={};D.t={};D.f={};D.cfg={};
     for(const[k,v]of Object.entries(docs)){if(!v)continue;if(k=='cfg')D.cfg=v;else D[k[0]][k.slice(1)]=v}
+    try{const j=await fetch('/api/store?adsum=1',{cache:'no-store',headers:{'x-team-key':KEY()}}).then(r=>r.json());if(j&&j.cp)D.ad=j}catch(e){}
     st('저장소 연결됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){st('저장소에 연결하지 못했습니다');}
   ROWS.clear();fixMonth();render()}
@@ -357,7 +358,12 @@ function rDash(){const m=UI.m,sec=$('#t-dash');if(!m&&!stockDates().length){sec.
   const G=R.length?group(R,r=>r.code,r=>({nm:r.nm,code:r.code})).sort((a,b)=>b.a-a.a):[],GC=R.length?group(custRows(R,m+'-01',m+'-31'),r=>r.c,r=>({c:r.c})).sort((a,b)=>b.a-a.a):[];
   const whs=SK?SK.wh.map(w=>{let q=0,a=0;D.t[sd].W[w].forEach(r=>{q+=r[2];a+=r[4]});return{w,q,a,n:D.t[sd].W[w].length}}):[];const whT=whs.reduce((o,x)=>({q:o.q+x.q,a:o.a+x.a,n:o.n+x.n}),{q:0,a:0,n:0});
   sec.innerHTML=`<h2>${m?`${m.slice(0,4)}년 ${+m.slice(5)}월`:'재고'} 현황</h2><p class="sub">${m?`매출 자료 ${esc(rangeTxt(m))}`:''}${sd?` · 재고 기준일 ${sd}`:''} · 판매금액은 부가세 뺀 공급가 · 원가는 이카운트 재고단가</p>
-  ${S?`<div class="kpi"><div class="hl"><span>판매금액</span><b>${W(S.a)}원</b>${dv(S.a,PS&&PS.a)}</div><div><span>원가</span><b>${W(S.ca)}원</b></div><div class="hl"><span>이익</span><b>${W(S.pf)}원</b>${dv(S.pf,PS&&PS.pf)}</div><div><span>이익율</span><b>${P(S.mg)}</b>${PS&&PS.mg!=null?`<i class="note">전월 ${P(PS.mg)}</i>`:''}</div><div><span>판매수량</span><b>${W(S.q)}개</b></div>${S.ra!=null?`<div><span>반품</span><b class="${S.ra<0?'dn':''}">${W(S.ra)}원</b><i class="note">${W(-S.rq)}개</i></div>`:''}${SK?`<div><span>재고금액 (${sd.slice(5).replace('-','/')})</span><b>${W(whT.a)}원</b><i class="note">${W(whT.q)}개</i></div>`:''}</div>`:''}
+  ${S?`<div class="kpi"><div class="hl"><span>판매금액</span><b>${W(S.a)}원</b>${dv(S.a,PS&&PS.a)}</div><div><span>원가</span><b>${W(S.ca)}원</b></div><div class="hl"><span>이익</span><b>${W(S.pf)}원</b>${dv(S.pf,PS&&PS.pf)}</div><div><span>이익율</span><b>${P(S.mg)}</b>${PS&&PS.mg!=null?`<i class="note">전월 ${P(PS.mg)}</i>`:''}</div><div><span>판매수량</span><b>${W(S.q)}개</b></div>${S.ra!=null?`<div><span>반품</span><b class="${S.ra<0?'dn':''}">${W(S.ra)}원</b><i class="note">${W(-S.rq)}개</i></div>`:''}${SK?`<div><span>재고금액 (${sd.slice(5).replace('-','/')})</span><b>${W(whT.a)}원</b><i class="note">${W(whT.q)}개</i></div>`:''}</div>${(()=>{const F=frOf(m),AD=adOf(m);if(!F&&!AD)return'';const a1=S.pf-(F?F.fee:0),a2=a1-(AD?AD.t:0);
+    return`<div class="kpi">${F?`<div><span>택배비</span><b class="dn">−${W(F.fee)}원</b><i class="note">${W(F.n)}건 · 건당 ${W(F.fee/F.n)}원 · 매출의 ${P(F.fee/S.a)}</i></div><div class="hl"><span>택배비 뺀 이익</span><b class="${a1<0?'dn':''}">${W(a1)}원</b><i class="note">이익률 ${P(S.a?a1/S.a:null)}</i></div>`:`<div><span>택배비</span><b>–</b><i class="note">집하배송조회 미입력</i></div>`}
+     ${AD?`<div><span>광고비 (쿠팡+네이버)</span><b class="dn">−${W(AD.t)}원</b><i class="note">쿠팡 ${W(AD.cp)} · 네이버 ${W(AD.nv)}</i></div><div class="hl"><span>택배비·광고비 뺀 이익</span><b class="${a2<0?'dn':''}">${W(a2)}원</b><i class="note">이익률 ${P(S.a?a2/S.a:null)}</i></div>`:`<div><span>광고비</span><b>–</b><i class="note">광고 장부에 이 달 광고 자료 없음</i></div>`}</div>
+     <div class="box"><h3>이익 단계 <small>이카운트 이익 → 택배비 → 광고비 · 광고비는 <a href="/ad/">쿠팡</a>·<a href="/naver/">네이버</a> 광고 장부의 ${+m.slice(5)}월 광고 리포트 금액 그대로(부가세 별도) · 택배비는 집하배송조회</small></h3><div class="tw scroll"><table><thead><tr><th>단계</th><th class="n">금액</th><th class="n">매출 대비</th><th class="n">남은 이익</th></tr></thead><tbody>
+      ${[['이익 (판매금액 − 원가)',S.pf,S.pf],F?['− 택배비',-F.fee,a1]:null,AD&&AD.cp?['− 쿠팡 광고비',-AD.cp,a1-AD.cp]:null,AD&&AD.nv?['− 네이버 광고비',-AD.nv,a2]:null].filter(Boolean).map(([l,v,r])=>`<tr><td>${l}</td><td class="n ${v<0?'neg':''}">${W(v)}</td><td class="n">${P(S.a?v/S.a:null)}</td><td class="n"><b>${W(r)}</b></td></tr>`).join('')}
+      <tr class="gt"><td>최종 이익</td><td class="n"></td><td class="n">${P(S.a?a2/S.a:null)}</td><td class="n"><b>${W(a2)}</b></td></tr></tbody></table></div></div>`})()}`:''}
   ${AL.length?`<div class="alerts">${AL.map(x=>`<div class="msg">${x}</div>`).join('')}</div>`:''}
   ${R.length?`<div class="box"><h3>일별 판매금액·이익 <small>연한 막대 = 판매금액, 진한 막대 = 이익 · 막대에 올리면 금액</small></h3><div class="pad">${svgDaily(R,m)}</div></div>`:''}
   <div class="grid2">
@@ -417,11 +423,13 @@ function rSale(){const sec=$('#t-sale');if(!Object.keys(D.s).length){sec.innerHT
 
 /* ===== 월별 매출 ===== */
 /* ===== 택배비 뺀 이익: 매출 이익(판매금액−원가)에서 택배사 집하배송조회 운임을 뺌 ===== */
+/* 그 달 광고비: 쿠팡·네이버 광고 장부의 월 자료 (광고 리포트 원본 금액) */
+const adOf=m=>{const c=D.ad.cp[m],n2=D.ad.nv[m];if(!c&&!n2)return null;return{cp:c?c.c:0,nv:n2?n2.c:0,t:(c?c.c:0)+(n2?n2.c:0),cpR:c,nvR:n2}};
 const frOf=m=>{const F=D.f[m];if(!F)return null;const o={n1:0,c1:0,n2:0,c2:0,ex:0};Object.values(F.D).forEach(v=>{o.n1+=v[0];o.c1+=v[1];o.n2+=v[2];o.c2+=v[3];o.ex+=v[4]});o.fee=o.c1+o.c2+o.ex;o.n=o.n1+o.n2;return o};
 function rShip(){const sec=$('#t-ship'),ms=months(),m=UI.m;
-  const Mrows=ms.map(mm=>{const S=monthSum(mm)||{a:0,ca:0,pf:0},F=frOf(mm);return{m:mm,a:S.a,ca:S.ca,pf:S.pf,fee:F?F.fee:null,n:F?F.n:null,net:F?S.pf-F.fee:null,mg:S.a&&F?(S.pf-F.fee)/S.a:null,fr:S.a&&F?F.fee/S.a:null,per:F&&F.n?F.fee/F.n:null}});
-  const has=Mrows.filter(r=>r.fee!=null),MT={m:'합계',a:has.reduce((s,r)=>s+r.a,0),ca:has.reduce((s,r)=>s+r.ca,0),pf:has.reduce((s,r)=>s+r.pf,0),fee:has.reduce((s,r)=>s+r.fee,0),n:has.reduce((s,r)=>s+r.n,0)};MT.net=MT.pf-MT.fee;MT.mg=MT.a?MT.net/MT.a:null;MT.fr=MT.a?MT.fee/MT.a:null;MT.per=MT.n?MT.fee/MT.n:null;
-  const cM=[{h:'월',k:'m',t:'s'},{h:'판매금액(공급가)',k:'a',t:'w'},{h:'원가금액',k:'ca',t:'w'},{h:'이익금액(택배비 전)',k:'pf',t:'w'},{h:'택배 건수',k:'n',t:'n'},{h:'택배비',k:'fee',t:'w'},{h:'건당 택배비',k:'per',t:'w'},{h:'택배비 / 매출',k:'fr',t:'p'},{h:'택배비 뺀 이익',k:'net',t:'w'},{h:'택배비 뺀 이익률',k:'mg',t:'p'}];
+  const Mrows=ms.map(mm=>{const S=monthSum(mm)||{a:0,ca:0,pf:0},F=frOf(mm),AD=adOf(mm);const net=F?S.pf-F.fee:null;return{m:mm,a:S.a,ca:S.ca,pf:S.pf,fee:F?F.fee:null,n:F?F.n:null,net,mg:S.a&&F?(S.pf-F.fee)/S.a:null,fr:S.a&&F?F.fee/S.a:null,per:F&&F.n?F.fee/F.n:null,ad:AD?AD.t:null,net2:net!=null&&AD?net-AD.t:null,mg2:net!=null&&AD&&S.a?(net-AD.t)/S.a:null}});
+  const has=Mrows.filter(r=>r.fee!=null),MT={m:'합계',a:has.reduce((s,r)=>s+r.a,0),ca:has.reduce((s,r)=>s+r.ca,0),pf:has.reduce((s,r)=>s+r.pf,0),fee:has.reduce((s,r)=>s+r.fee,0),n:has.reduce((s,r)=>s+r.n,0)};MT.net=MT.pf-MT.fee;MT.ad=has.reduce((s,r)=>s+(r.ad||0),0);MT.net2=MT.net-MT.ad;MT.mg2=MT.a?MT.net2/MT.a:null;MT.mg=MT.a?MT.net/MT.a:null;MT.fr=MT.a?MT.fee/MT.a:null;MT.per=MT.n?MT.fee/MT.n:null;
+  const cM=[{h:'월',k:'m',t:'s'},{h:'판매금액(공급가)',k:'a',t:'w'},{h:'원가금액',k:'ca',t:'w'},{h:'이익금액(택배비 전)',k:'pf',t:'w'},{h:'택배 건수',k:'n',t:'n'},{h:'택배비',k:'fee',t:'w'},{h:'건당 택배비',k:'per',t:'w'},{h:'택배비 / 매출',k:'fr',t:'p'},{h:'택배비 뺀 이익',k:'net',t:'w'},{h:'택배비 뺀 이익률',k:'mg',t:'p'},{h:'광고비(쿠팡+네이버)',k:'ad',t:'w'},{h:'택배비·광고비 뺀 이익',k:'net2',t:'w'},{h:'최종 이익률',k:'mg2',t:'p'}];
   let h=`<h2>택배비 뺀 이익</h2><p class="sub">이익금액(판매금액 − 원가, 공급가 기준)에서 택배사 <b>집하배송조회</b>의 운임(집하 + 배송(반품 등) + 제주·도서·산간 추가운임)을 뺀 금액입니다. 택배비는 업로드 탭에 집하배송조회 엑셀을 올리면 들어갑니다(관리자). 기존 이익 화면은 그대로입니다.</p>`;
   h+=tbl('sh-mon','월별','택배비 자료가 있는 달만 합계',cM,Mrows.filter(r=>r.fee!=null||r.m==m),MT);
   const F=m&&D.f[m],S=m&&D.s[m];

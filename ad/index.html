@@ -724,11 +724,15 @@ function daySum(){const el=$('#dsum');if(!el)return;const r={};for(const[f]of FI
   el.innerHTML=`<td>합계</td>${FIELDS.map(([f])=>`<td class="n">${W(r[f])}</td>`).join('')}${rowCalc(r).map(x=>`<td class="n">${x}</td>`).join('')}`}
 
 /* ---------- 월별 ---------- */
-function rMon(){const y=cur.slice(0,4);let rows='',T={s:0,p:0,sh:0,c:0,a:0,g:0,af:0,hasP:0};
-  for(let m=1;m<=12;m++){const k=y+'-'+pad(m),r=agg(k),mo=S.months[k]||{},roas=r.c?r.a/r.c*100:null,after=r.p!=null?r.p-r.c-r.sh:null;
+/* 월 자료(이카운트·광고 리포트)가 없는 달은 주간 표를 더해서 채움 — 두 달에 걸친 주는 그 달에 들어간 날짜 수만큼 나눔 */
+function wkMon(m,WB){const f0=m+'-01',t0=m+'-'+pad(dim(m)),o={s:0,p:0,sh:0,c:0,as:0,n:0};
+  for(const id of WB.ids){const w=WB.W[id];if(!w.from||!w.to||w.to<f0||w.from>t0)continue;const a=w.from>f0?w.from:f0,b=w.to<t0?w.to:t0,fr=dayDiff(a,b)/dayDiff(w.from,w.to);
+    o.s+=w.T.s*fr;o.p+=w.T.p*fr;o.sh+=w.T.sh*fr;o.c+=w.T.c*fr;o.as+=w.T.as*fr;o.n++}return o.n?o:null}
+function rMon(){const y=cur.slice(0,4);let rows='',T={s:0,p:0,sh:0,c:0,a:0,g:0,af:0,hasP:0};const WB=wkBuild();
+  for(let m=1;m<=12;m++){const k=y+'-'+pad(m),r=(r=>{if(!r.src.s&&!r.src.c){const w=wkMon(k,WB);if(w){r.s=w.s;r.p=w.p;r.sh=w.sh;r.c=w.c;r.a=w.as;r.src.s=r.src.c=`주간 합산 ${w.n}주`}}return r})(agg(k)),mo=S.months[k]||{},roas=r.c?r.a/r.c*100:null,after=r.p!=null?r.p-r.c-r.sh:null;
     T.s+=r.s;T.c+=r.c;T.a+=r.a;T.g+=r.goal;if(r.p!=null){T.p+=r.p;T.sh+=r.sh;T.af+=after;T.hasP=1}
     rows+=`<tr data-m="${k}" class="${k==cur?'today':''}"><td>${m}월</td><td class="n"><b>${W(r.s)}</b></td><td class="c">${r.src.s||''}</td><td class="n">${r.p!=null?WN(r.p):'–'}</td><td class="n">${r.p!=null?W(r.sh):'–'}</td><td class="n">${W(r.c)}</td><td class="c">${r.src.c||''}</td><td class="n">${W(r.a)}</td><td class="n c">${P(roas)}</td><td class="n ${after<0?'dn':''}">${after!=null?'<b>'+WN(after)+'</b>':'–'}</td><td class="n c">${after!=null&&r.s?P1(after/r.s*100):'–'}</td><td class="in"><input data-f="g" inputmode="numeric" value="${mo.g?W(n(mo.g)):''}" aria-label="${m}월 목표"></td><td class="n c">${r.goal?P(r.s/r.goal*100):'–'}</td><td class="in"><input data-f="s" inputmode="numeric" value="${mo.s!=null&&mo.s!==''?W(n(mo.s)):''}" placeholder="${r.src.s&&r.src.s.startsWith('이카운트')?'이카운트 사용':'일합계 사용'}" aria-label="${m}월 매출 직접입력"></td></tr>`}
-  $('#t-mon').innerHTML=`<div class="box"><h3>${y}년 월별 집계 <small>실이익 = 매출이익 − 배송비 − 광고비${S.cfg.vat?'(VAT 포함)':''} · 매출은 이카운트 → 직접입력 → 일자 입력 순</small></h3>
+  $('#t-mon').innerHTML=`<div class="box"><h3>${y}년 월별 집계 <small>실이익 = 매출이익 − 배송비 − 광고비${S.cfg.vat?'(VAT 포함)':''} · 매출은 이카운트 → 직접입력 → 일자 입력 → 주간 합산 순 · 주간 합산 달은 두 달에 걸친 주를 날짜 수로 나눠 넣은 추정</small></h3>
    <div class="scroll"><table id="mt"><thead><tr><th>월</th><th class="n">매출</th><th>출처</th><th class="n">매출이익</th><th class="n">배송비</th><th class="n">광고비</th><th>출처</th><th class="n">광고매출</th><th class="n">광고 ROAS</th><th class="n">실이익</th><th class="n">실이익률</th><th class="n">목표 매출</th><th class="n">달성률</th><th class="n">매출 직접입력</th></tr></thead>
    <tbody>${rows}</tbody><tfoot><tr><td>연간 합계</td><td class="n">${W(T.s)}</td><td></td><td class="n">${T.hasP?WN(T.p):'–'}</td><td class="n">${T.hasP?W(T.sh):'–'}</td><td class="n">${W(T.c)}</td><td></td><td class="n">${W(T.a)}</td><td class="n">${P(T.c?T.a/T.c*100:null)}</td><td class="n">${T.hasP?WN(T.af):'–'}</td><td class="n">${T.hasP&&T.s?P1(T.af/T.s*100):'–'}</td><td class="n">${W(T.g)}</td><td class="n">${T.g?P(T.s/T.g*100):'–'}</td><td></td></tr></tfoot></table></div></div>
    <p class="note">행을 누르면 그 달로 이동합니다.</p>`}
@@ -2057,7 +2061,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261204-112303';
+const BUILD='20261204-113107';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
