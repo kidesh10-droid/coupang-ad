@@ -1092,7 +1092,11 @@ function rPa(){const sec=tab=='pm'?'pm':'pw',el=$('#t-'+sec),D=paData(),mode=sec
   if(kp){const kw=byTerm(src(p)[kp].kw.filter(k=>k.k!='-')),dash=src(p)[kp].kw.find(k=>k.k=='-'),A=AW,O=OW,v=VAT(),tot=kwMerge([kw]).reduce((a,x)=>{for(const f of['c','i','k2'])a[f]+=x[f];a.a+=A(x);a.o+=O(x);return a},{c:0,i:0,k2:0,a:0,o:0});
     const avgR=tot.c?tot.a/tot.c*100:0,zero=kw.filter(isZero),zc=zero.reduce((a,k)=>a+k.c,0),sort=UI.kws||'c';
     const rows=kw.slice().sort((a,b)=>sort=='a'?A(b)-A(a):sort=='r'?(b.c?A(b)/b.c:0)-(a.c?A(a)/a.c:0):b.c-a.c).slice(0,60);
-    const kc=k=>kwClass(k.k,p.name,[...(src(p)[kp].an||[]),k.g||'']),tag=k=>!A(k)&&k.c>0?({brand:'<span class="chip warn">자사 · 제외 금지</span>',core:'<span class="chip warn">핵심 · 제외 금지</span>',rel:CH=='nv'?'<span class="chip warn">관련 · 입찰 하향</span>':k.c>=10000?'<span class="chip warn">관련 · 제외 검토</span>':'<span class="chip warn">관련 · 지켜보기</span>',comp:'<span class="chip bad">경쟁사 · 제외</span>'}[kc(k)]||'<span class="chip bad">제외 후보</span>'):k.c&&A(k)/k.c*100>=Math.max(avgR*1.5,tg||0)&&O(k)>=1?'<span class="chip good">확대 후보</span>':k.c&&A(k)/k.c*100<(tg||avgR*.6)?'<span class="chip warn">효율 낮음</span>':'';
+    const kc=k=>kwClass(k.k,p.name,[...(src(p)[kp].an||[]),k.g||'']),cvP=tot.k2?tot.o/tot.k2:0,sm2=t=>`<small style="display:block;color:var(--mute);white-space:normal;min-width:260px">${t}</small>`,tag=k=>{const r=k.c?A(k)/k.c*100:0,cpc=k.k2?k.c*v/k.k2:0;
+      if(!A(k)&&k.c>0){const J=kwJudge({kw:k.k,c:k.c*v,k:k.k2,cv:cvP,kc:kc(k),gs:k.gs?k.gs.length:1});return`<span class="chip ${/제외 등록/.test(J.j)?'bad':'warn'}">${J.j}</span>${sm2('<b>할 일</b> '+esc(J.a))}${sm2('<b>이유</b> '+esc(J.y))}`}
+      if(k.c&&r>=Math.max(avgR*1.5,tg||0)&&O(k)>=1)return`<span class="chip good">확대 후보</span>${sm2(`<b>할 일</b> ${CH=='nv'?`입찰가 올리기: 평균 CPC ${W(cpc)}원 → ${W(Math.round(cpc*1.2/10)*10)}원(+20%)으로 노출 늘리기`:'일예산이 일찍 바닥나지 않게 유지·증액 (쿠팡은 키워드 입찰가 조정 불가)'}`)}${sm2(`<b>이유</b> ROAS ${P(r)}로 이 상품 키워드 평균 ${P(avgR)}의 ${(r/avgR).toFixed(1)}배${tg?`·목표 ${P(tg)} 이상`:''} · 판매 ${W(O(k))}건 · 광고비 ${W(k.c*v)}원`)}`;
+      if(k.c&&r<(tg||avgR*.6))return`<span class="chip warn">효율 낮음</span>${sm2(`<b>할 일</b> ${CH=='nv'?`입찰가 내리기: 평균 CPC ${W(cpc)}원 → ${W(Math.round(cpc*.7/10)*10)}원(−30%) · 판매는 나니 제외는 하지 않기`:'제외하지 말고(판매가 남) 목표 ROAS를 올려 비싼 클릭을 줄이기'}`)}${sm2(`<b>이유</b> ROAS ${P(r)} < ${tg?`목표 ${P(tg)}`:`평균 ${P(avgR)}의 60%`} · 판매 ${W(O(k))}건에 광고비 ${W(k.c*v)}원(1건당 ${W(O(k)?k.c*v/O(k):0)}원)`)}`;
+      return''};
     h+=`<div class="box"><h3>${esc(short(p.name).t)} 키워드 <small>${lab(kp)} · 검색 키워드 ${kw.length}개${dash?` · 비검색/외부(키워드 없음) 광고비 ${W(dash.c*v)}원, ROAS ${P(dash.c?A(dash)/dash.c*100:null)}`:''}</small><span style="flex:1"></span>
      ${kps.length>1?`<select id="pakp" aria-label="키워드 기간">${kps.map(x=>`<option value="${x}" ${x==kp?'selected':''}>${lab(x)}</option>`).join('')}</select>`:''}<select id="pakws" aria-label="정렬"><option value="c" ${sort=='c'?'selected':''}>광고비 순</option><option value="a" ${sort=='a'?'selected':''}>전환매출 순</option><option value="r" ${sort=='r'?'selected':''}>ROAS 순</option></select></h3>
      <ol class="ins"><li>검색 키워드 광고비 ${W(tot.c*v)}원 중 <b class="dn">${W(zc*v)}원(${P(tot.c?zc/tot.c*100:null)})</b>이 전환 0건인 키워드 ${zero.length}개에 쓰였습니다${zero.length?`: ${zero.sort((a,b)=>b.c-a.c).slice(0,5).map(k=>esc(kl(k))).join(', ')}`:''}.</li>
@@ -1975,6 +1979,18 @@ const NAMEHINT=[[/kemin|케민|alpicool|알피쿨|jd35|온트레일러.*(냉|jd)
 /* 경쟁사·다른 브랜드: 판매 0이면 제외 1순위 */
 const COMP=['다이슨','dyson','필립스','philips','윈토르','벤딕트','브라이언','qcy','레드미','redmi','루리랩','jrl','크루거','hons','네스프레소','nespresso','아우틴','마키타','샤오미','보아르','신일','테팔','드롱기','유닉스','에어팟','airpods','로데','rode','슈어','shure','블루예티','블루예티','아이피쿨','미닉스'];
 const isBrandKw=(k,p,g)=>!!kwClass(k,p,g);
+/* 판매 0건 검색어 판단(엑셀·분석 표 공용): 평균 전환율로 '몇 건 팔렸어야 하나'·'0건이 우연일 확률'을 계산해 판단·할 일·이유를 숫자로 */
+function kwJudge({kw,c,k,cv,kc,gs}){const x=[kw],cpc=k?c/k:0,ex=k*cv,p0=Math.pow(1-cv,k),G2=gs||1;
+    const cvT=`평균 전환율 ${(cv*100).toFixed(1)}%`,exT=`클릭 ${W(k)}번이면 평균대로라면 ${ex.toFixed(1)}건 팔렸어야 함`,pT=`0건이 우연일 확률 ${Math.round(p0*100)}%`;
+    const dup=G2>1?` · 광고그룹 ${G2}개가 같은 검색어에 동시 입찰 → 우리끼리 입찰가를 올리는 중이니 1개 그룹만 남기기`:'';
+    const lowBid=CH=='nv'?`입찰가 낮추기: 평균 CPC ${W(cpc)}원 → ${W(Math.max(70,Math.round(cpc*.6/10)*10))}원 이하(−40%)`:'';
+    if(kc=='brand'||kc=='core'){const nm=kc=='brand'?'자사 브랜드·모델명이':'대표 검색어(상품 종류)이';
+      return{j:'제외 금지',a:CH=='nv'?`${lowBid}${dup}`:`제외하지 말고 가격·품절·상세페이지·리뷰를 경쟁 상품과 비교${dup}`,y:`${nm}라 빼면 우리 상품을 찾는 손님도 놓침. ${exT}(${cvT}), ${p0<.2?`${pT} → 우연이 아니라 이 검색어에서 우리 상품이 선택받지 못하는 것. 같은 상품을 파는 다른 판매자보다 가격·리뷰가 밀리는지 확인`:`${pT} → 아직 우연일 수 있음`}`}}
+    if(kc=='comp')return{j:'제외 등록',a:`제외 키워드에 '${x[0]}' 등록${dup}`,y:`다른 브랜드 제품을 찾는 검색이라 우리 상품을 살 가능성이 낮음. 광고비 ${W(c)}원·클릭 ${W(k)}번에 0건(${exT})`};
+    if(k<=3)return{j:'보류',a:`지금은 그대로 두고 다음 달 다시 보기${dup}`,y:`클릭 ${W(k)}번뿐이라 판단 불가 — ${exT}, ${pT}. 광고비 ${W(c)}원으로 작음`};
+    if(p0<.2)return{j:kc=='rel'&&CH=='nv'?'입찰가 하향':'제외 등록',a:kc=='rel'&&CH=='nv'?`${lowBid} — 그래도 다음 달 0건이면 제외${dup}`:`제외 키워드에 '${x[0]}' 등록${dup}`,y:`${exT}인데 0건(${cvT}) · ${pT} → 우연으로 보기 어려움. 이 검색어로 들어온 손님은 우리 상품을 사지 않음 · 한 달 ${W(c)}원 절약`};
+    if(p0<.5)return{j:CH=='nv'?'입찰가 하향':'지켜보기',a:CH=='nv'?`${lowBid}${dup}`:`그대로 두고 다음 달에도 0건이면 제외${dup}`,y:`${exT}, ${pT} → 안 팔리는 쪽에 가깝지만 확정하기엔 이름 · 광고비 ${W(c)}원`};
+    return{j:'지켜보기',a:`그대로 두기${dup}`,y:`${exT}, ${pT} → 0건이어도 이상하지 않은 클릭 수`}}
 function xKw(kind,btn){const A=monthAD(cur);if(!A)return;const v=VAT(),win=S.cfg.win==1?1:14,L=(A.kwAll&&A.kwAll.length?A.kwAll:A.kws.filter(k=>k.k!='-').map(k=>[k.k,k.c,k.i,k.k2,k.o1,k.o14,k.a1,k.a14,'','']));
   const o=x=>win==1?n(x[4]):n(x[5]),a=x=>win==1?n(x[6]):n(x[7]),hasG=L.some(x=>x[10]),hd=c=>{if(hasG){c=[...c];c.splice(c.indexOf('키워드')+1,0,'광고그룹')}return c.map(t=>({v:t,h:true}))},G=(row,x)=>{if(hasG){const i=row.findIndex(c=>c&&c.kwcell);row.splice(i+1,0,{v:x?x[10]||'':''})}row.forEach(c=>{if(c)delete c.kwcell});return row};const lists=[];
   /* 같은 검색어는 광고그룹이 달라도 한 줄로: 0건 목록·매출 낸 목록은 검색어 기준 */
@@ -1982,10 +1998,15 @@ function xKw(kind,btn){const A=monthAD(cur);if(!A)return;const v=VAT(),win=S.cfg
     const top=q=>Object.entries(q).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);return Object.values(m).map(q=>[q[0],q[1],q[2],q[3],q[4],q[5],q[6],q[7],top(q[8])[0]||'',top(q[9]).join(', '),q[10].length>1?`${q[10].length}개: ${q[10].join(', ')}`:(q[10][0]||'')])})();
   const z=TL.filter(x=>n(x[1])>0&&!o(x)&&!a(x)).sort((p,q)=>q[1]-p[1]),zs=z.reduce((s,x)=>s+n(x[1]),0);
   const act=x=>{const c=n(x[1])*v,kc=kwClass(x[0],x[8],[x[8],x[9],x[10]||'']);if(kc=='brand')return CH=='nv'?'자사 브랜드·모델 키워드 · 제외 금지 · 입찰가만 조정':'자사 브랜드·모델 키워드 · 제외 금지 · 가격·품절·상세페이지 점검';if(kc=='core')return CH=='nv'?'대표 검색어(핵심) · 제외 금지 · 입찰가·소재 점검':'대표 검색어(핵심) · 제외 금지 · 효율은 목표 ROAS로 관리';if(kc=='rel')return CH=='nv'?(c>=3000?'관련 키워드 · 제외 말고 입찰가 하향':'관련 키워드 · 지켜보기'):(c>=10000?'관련 키워드 · 제외 검토 (광고비 큼)':'관련 키워드 · 지켜보기');if(kc=='comp')return'경쟁사 키워드 · 제외 등록';return c>=10000?'제외 등록 (긴급)':c>=3000?'제외 검토':c>=1000?'지켜보기':'소액 · 정리 선택'};
-  const rowZ=(x,i)=>G([{v:i+1,z:'#,##0'},{v:x[0],b:i<15,kwcell:1},{v:x[8]||''},{v:x[9]||''},{v:Math.round(n(x[1])*v),z:'#,##0',neg:true},{v:n(x[3]),z:'#,##0'},{v:n(x[2]),z:'#,##0'},{v:n(x[2])?n(x[3])/n(x[2]):0,z:'0.0%'},{v:n(x[3])?Math.round(n(x[1])*v/n(x[3])):0,z:'#,##0'},{v:z.length&&zs?n(x[1])/zs:0,z:'0.0%'},{v:act(x),neg:/긴급|경쟁사/.test(act(x))}],x);
-  if(kind=='zero'||kind=='all'){const R0=[hd(['순위','키워드','연결 상품(광고비 최다)','캠페인','광고비','클릭','노출','CTR','CPC','0건 광고비 중 비중','권장 대응'])];z.forEach((x,i)=>R0.push(rowZ(x,i)));
-    R0.push(G([{v:'합계'},{v:`${z.length}개`,kwcell:1},{v:''},{v:''},{v:Math.round(zs*v),z:'#,##0'},{v:z.reduce((s,x)=>s+n(x[3]),0),z:'#,##0'},{v:z.reduce((s,x)=>s+n(x[2]),0),z:'#,##0'},{v:''},{v:''},{v:1,z:'0%'},{v:''}],null));
-    const RC=R0.map((_,i)=>i==R0.length-1?'gt':i>=1&&i<=15?'today':'');lists.push({title:`전환 0건 키워드 전체 ${z.length}개`,note:`${cur} · 광고비 ${W(zs*v)}원 · 노란 줄 = 화면에 보이는 대표 15개 · 전환 ${win}일 기준${hasG?' · 같은 검색어는 광고그룹이 달라도 한 줄로 합침 → 어느 그룹에서든 팔린 검색어는 빠짐(= 정말 한 번도 안 팔린 검색어만) · 광고그룹 칸 = 그 검색어가 들어간 그룹 전체':''}`,R:R0,M:[],RC,W:11+(hasG?1:0)})}
+  /* 구체적 판단: 캠페인 평균 전환율로 '이 클릭 수면 몇 건 팔렸어야 하나'와 '0건이 우연일 확률'을 계산해 조치·이유를 숫자로 */
+  const CV={};L.forEach(x=>{for(const c of String(x[9]||'').split(', ')){const t=CV[c]||(CV[c]={k:0,o:0});t.k+=n(x[3]);t.o+=o(x)}});const allK=L.reduce((s2,x)=>s2+n(x[3]),0),allO=L.reduce((s2,x)=>s2+o(x),0),cvAll=allK?allO/allK:0;
+  const cvOf=x=>{const c=String(x[9]||'').split(', ')[0],t=CV[c];return t&&t.k>=30&&t.o>0?t.o/t.k:cvAll};
+  const judge=x=>kwJudge({kw:x[0],c:n(x[1])*v,k:n(x[3]),cv:cvOf(x),kc:kwClass(x[0],x[8],[x[8],x[9],x[10]||'']),gs:(m=>m?+m[1]:1)(String(x[10]||'').match(/^(\d+)개:/))});
+
+  const rowZ=(x,i)=>G([{v:i+1,z:'#,##0'},{v:x[0],b:i<15,kwcell:1},{v:x[8]||''},{v:x[9]||''},{v:Math.round(n(x[1])*v),z:'#,##0',neg:true},{v:n(x[3]),z:'#,##0'},{v:n(x[2]),z:'#,##0'},{v:n(x[2])?n(x[3])/n(x[2]):0,z:'0.0%'},{v:n(x[3])?Math.round(n(x[1])*v/n(x[3])):0,z:'#,##0'},{v:z.length&&zs?n(x[1])/zs:0,z:'0.0%'},...(J=>[{v:J.j,neg:/제외 등록/.test(J.j)},{v:J.a},{v:J.y}])(judge(x))],x);
+  if(kind=='zero'||kind=='all'){const R0=[hd(['순위','키워드','연결 상품(광고비 최다)','캠페인','광고비','클릭','노출','CTR','CPC','0건 광고비 중 비중','판단','할 일 (구체적으로)','이유 (숫자 근거)'])];z.forEach((x,i)=>R0.push(rowZ(x,i)));
+    R0.push(G([{v:'합계'},{v:`${z.length}개`,kwcell:1},{v:''},{v:''},{v:Math.round(zs*v),z:'#,##0'},{v:z.reduce((s,x)=>s+n(x[3]),0),z:'#,##0'},{v:z.reduce((s,x)=>s+n(x[2]),0),z:'#,##0'},{v:''},{v:''},{v:1,z:'0%'},{v:(()=>{const c={};z.forEach(x=>{const j=judge(x).j;c[j]=(c[j]||0)+1});return Object.entries(c).map(([k,n2])=>`${k} ${n2}개`).join(' · ')})()},{v:''},{v:''}],null));
+    const RC=R0.map((_,i)=>i==R0.length-1?'gt':i>=1&&i<=15?'today':'');lists.push({title:`전환 0건 키워드 전체 ${z.length}개`,note:`${cur} · 광고비 ${W(zs*v)}원 · 노란 줄 = 화면에 보이는 대표 15개 · 전환 ${win}일 기준${hasG?' · 같은 검색어는 광고그룹이 달라도 한 줄로 합침 → 어느 그룹에서든 팔린 검색어는 빠짐(= 정말 한 번도 안 팔린 검색어만) · 광고그룹 칸 = 그 검색어가 들어간 그룹 전체':''}`,R:R0,M:[],RC,W:13+(hasG?1:0)})}
   if(kind=='all'){const s=TL.filter(x=>a(x)>0).sort((p,q)=>a(q)-a(p));const R1=[hd(['순위','키워드','연결 상품','캠페인','광고비','광고매출','ROAS','판매수량','클릭','노출','CPC'])];
     s.forEach((x,i)=>{const c=n(x[1])*v;R1.push(G([{v:i+1,z:'#,##0'},{v:x[0],b:i<15,kwcell:1},{v:x[8]||''},{v:x[9]||''},{v:Math.round(c),z:'#,##0'},{v:a(x),z:'#,##0'},{v:c?a(x)/c:0,z:'0%'},{v:o(x),z:'#,##0'},{v:n(x[3]),z:'#,##0'},{v:n(x[2]),z:'#,##0'},{v:n(x[3])?Math.round(c/n(x[3])):0,z:'#,##0'}],x))});
     const c=s.reduce((t,x)=>t+n(x[1])*v,0),as=s.reduce((t,x)=>t+a(x),0);R1.push(G([{v:'합계'},{v:`${s.length}개`,kwcell:1},{v:''},{v:''},{v:Math.round(c),z:'#,##0'},{v:as,z:'#,##0'},{v:c?as/c:0,z:'0%'},{v:s.reduce((t,x)=>t+o(x),0),z:'#,##0'},{v:''},{v:''},{v:''}],null));
@@ -2034,7 +2055,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261204-105208';
+const BUILD='20261204-110330';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
