@@ -343,7 +343,7 @@ const DEF={margin:30,target:400,win:14,vat:false};
 /* 기본 배송비 기준표 (개당) */
 const DEF_SHIP=[["[PE11821W] 휴대용 커피머신 2세대 화이트",4600],["[TH11410B] 헤어 드라이어 블랙",4150],["KEMIN K6",4600],["온트레일러 무선 에어건 아이온500",4150],["사운드피츠 T3 Pro 블랙",4150],["[VS2100] 진공 스팀다리미",4600],["한일의료기 그래핀 전기매트 싱글 딥그레이",6820],["[HF500W] 라이브박스 휴대용 무드등 가습기",3850],["캔스톤 T230X 블루투스 사운드바",9570],["[PE11820B] 휴대용 커피머신",4150],["슈퍼스마트 멀티 에어펌프 그레이",3355],["[VP8310B] 가정용 진공포장기",4150]];
 /* 기본 합산 그룹: 이름에 kw가 들어간 품목은 한 줄로 */
-const DEF_GRP=[{kws:['탄소매트','전기매트'],name:'라이브박스 탄소매트 [한일]',code:'E4-036-03063'}];
+const DEF_GRP=[{kws:['탄소매트','전기매트'],name:'라이브박스 탄소매트 [한일]',code:'E4-036-03063'},...(CH=='nv'?[{kws:['[피핀]','피핀 ','FIFINE','피파인'],name:'[피핀] 마이크·스탠드 전체',code:'E4-038-00001'}]:[])];/* 네이버: 피핀 마이크·스탠드(거치대)는 매출·이익·배송비·광고비를 한 품목으로 합산 (12/4 요청) */
 /* 기본 광고 상품 → 이카운트 품목 연결 (광고 상품명 앞부분) */
 /* 네이버 광고 그룹(캠페인)별 현재 목표 ROAS — 2026-11-18 네이버 광고센터 기준 */
 const DEF_CTGT=CH=='nv'?{}:{'AI 스마트 광고_기타상품':850,'퓨어스팀 다리미_디앤디컴 관리':350,'진공포장기_디앤디컴 관리':200,'스팀다리미_디앤디컴 관리':850,'[매출최적화] 한일 의료기 매트_스피츠애드_시즌강화':400,'헤어드라이기_디앤디컴 관리':562,'사운드피츠(T3 Pro)_디앤디컴 관리':650,'라이브박스 가습기_디앤디컴 관리':750,'온트레일러_에어건_디앤디컴 관리':600,'휴대용 커피머신_디앤디컴 관리':950};
@@ -2022,7 +2022,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.xbtn,[data-xall
   if(b.classList.contains('xbtn'))xBox(b.closest('.box'),b);else if(b.dataset.xall=='weeks')xAllWeeks(b);else xTab(b)},true);
 
 /* 새 버전 알림: 사이트가 업데이트되면 '새로고침' 띠를 띄움 (예전 화면으로 계속 작업하는 일 방지) */
-const BUILD='20261204-095734';
+const BUILD='20261204-100131';
 async function verCheck(){if(!/^https?:/.test(location.protocol)||BUILD.startsWith('__'))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/const BUILD='([^']+)'/);
   if(m&&m[1]!==BUILD&&!$('#newver')){const d=document.createElement('div');d.id='newver';d.innerHTML=`<b>새 버전이 올라왔습니다.</b> 지금 화면은 이전 버전이라 업로드 결과가 다를 수 있어요. <button class="b s p" onclick="location.reload()">새로고침</button>`;document.body.prepend(d)}}catch(e){}}
 addEventListener('focus',verCheck);setInterval(()=>{if(document.visibilityState=='visible')verCheck()},120e3);setTimeout(verCheck,3000);
