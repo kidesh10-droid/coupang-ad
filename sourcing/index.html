@@ -224,14 +224,14 @@ function itemsHTML(bt,L,gx0){const groups=[];L.forEach(x=>{let g=groups.find(g=>
 function render(){const b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textContent=ADM.pw?'관리자 모드 · 잠그기':'관리자';
   const m=$('#main'),S=sorted();GX=[];if(!S.length){m.innerHTML=`<div class="msg">소싱 자료가 없습니다. ${ADM.pw?'위의 AI 소싱 시작이나 소싱 엑셀 올리기로 넣으세요.':'자료 올리기는 관리자에게 요청하세요.'}</div>`;return}
   const c=cfgOf(S[0]),flt=(bt)=>{let L=bt.items.map((it,i)=>({...it,i,...calc(bt,it)}));if(UI.band)L=L.filter(x=>(x.band||'').startsWith(UI.band));if(UI.cat)L=L.filter(x=>x.cat==UI.cat);if(UI.vd)L=L.filter(x=>UI.vd=='ok'?x.ok:!x.ok);
-    if(UI.q){const q=UI.q.toLowerCase();L=L.filter(x=>[x.name,x.cat,x.design,x.sup].join(' ').toLowerCase().includes(q))}return L};
+    if(UI.q){const q=UI.q.toLowerCase(),q0=q.replace(/\s+/g,''),tk=q.split(/\s+/).filter(Boolean);L=L.filter(x=>{const h=[x.name,x.cat,x.design,x.sup,x.cq].join(' ').toLowerCase(),h0=h.replace(/\s+/g,'');return h0.includes(q0)||tk.every(t=>h0.includes(t))})}return L};
+  const fon=!!(UI.q||UI.band||UI.cat||UI.vd);let hit=0,hitB=0;
   const allIt=S.flatMap(bt=>bt.items.map(it=>({...it,...calc(bt,it)}))),bands=[...new Set(allIt.map(x=>(x.band||'').slice(0,1)).filter(Boolean))].sort(),cats=[...new Set(allIt.map(x=>x.cat))].sort();
   $('#bt').textContent=`최근 소싱 ${dlab(S[0].at)}`;
   const shown=S.slice(0,UI.show);let lastM='',body='';
-  for(const bt of shown){const d=new Date(bt.at),mk=`${d.getFullYear()}-${d.getMonth()+1}`;
+  for(const bt of (fon?S:shown)){const d=new Date(bt.at),mk=`${d.getFullYear()}-${d.getMonth()+1}`;const L=flt(bt);if(fon&&!L.length)continue;hit+=L.length;hitB++;
     if(mk!=lastM){lastM=mk;const MB=S.filter(x=>{const e=new Date(x.at);return e.getFullYear()==d.getFullYear()&&e.getMonth()==d.getMonth()}),MI=MB.flatMap(x=>x.items.map(it=>calc(x,it)));
       body+=`<h2 class="mon" style="margin:26px 0 8px;padding:6px 0;border-bottom:2px solid var(--bar)">${d.getFullYear()}년 ${d.getMonth()+1}월 <small class="note" style="font-size:14px;font-weight:400">소싱 ${MB.length}회 · 상품 ${MI.length}개 · 진행 ${MI.filter(x=>x.ok).length}개</small></h2>`}
-    const L=flt(bt);
     body+=`<section class="batch" style="margin:0 0 18px"><h3 class="band" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${dlab(bt.at)} 소싱 <small class="note" style="font-size:13px;font-weight:400">${byLab(bt)} · 상품 ${bt.items.length}개 · 진행 ${bt.items.filter(it=>calc(bt,it).ok).length}개${bt.note&&bt.by!='file'?' · '+esc(bt.note.length>90?bt.note.slice(0,90)+'…':bt.note):''}</small>${ADM.pw?`<button class="b s r" data-del="${bt.id}" type="button" style="margin-left:auto">이 날 소싱 삭제</button>`:''}</h3>
       ${L.length?itemsHTML(bt,L):'<p class="note">이 날 소싱에는 조건에 맞는 상품이 없습니다.</p>'}</section>`}
   m.innerHTML=`<div class="kpi"><div><span>누적 소싱</span><b>${S.length}회</b></div><div><span>누적 품목</span><b>${cats.length}개</b></div><div><span>누적 상품</span><b>${allIt.length}개</b></div><div class="hl"><span>판매 가능 (진행)</span><b>${allIt.filter(x=>x.ok).length}개</b></div><div><span>최근 소싱</span><b>${dlab(S[0].at)}</b></div></div>
@@ -244,8 +244,9 @@ function render(){const b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textC
     <details style="width:100%"><summary class="note" style="cursor:pointer">계산 기준 (수수료 ${P(c.fee)} · 광고비 ${P(c.ad)} · 배송비 ${W(c.ship)}원 · 마진 ${P(c.margin)} · 부대비 ${P(c.extra)}) — 바꾸면 모든 날짜 판정이 다시 계산됨</summary><div class="f" style="padding:8px 0 0">
     ${[['fee','수수료 %',100],['ad','광고비 %',100],['ship','배송비 원',1],['margin','마진 %',100],['extra','부대비(공장가의) %',100]].map(([k,l,mul])=>`<label>${l}<input class="t s" type="number" step="any" data-cf="${k}" data-mul="${mul}" value="${+(c[k]*mul).toFixed(2)}"></label>`).join('')}
     <button class="b s" id="cfr" type="button">기준 처음대로</button><span class="note">필요 최소 판매가 = (공장가 최저 × (1+부대비) + 배송비) ÷ (1 − 수수료 − 광고비 − 마진) · 이 기기에만 저장</span></div></details></div></div>
+  ${fon?`<p class="note" style="margin:14px 0 0;font-size:14px">${hit?`<b>찾은 상품 ${hit}개</b> · 소싱 ${hitB}회에서`:'<b>조건에 맞는 상품이 없습니다.</b> 띄어쓰기·철자를 바꿔 보거나 필터를 풀어 보세요.'}</p>`:''}
   ${body}
-  ${S.length>UI.show?`<div id="more" class="note" style="text-align:center;margin:20px 0;padding:20px">이전 소싱 불러오는 중… (${S.length-UI.show}회 남음)</div>`:`<p class="note" style="text-align:center;margin:20px 0">처음 소싱(${dlab(S[S.length-1].at)})까지 모두 보았습니다.</p>`}`;
+  ${fon?'':S.length>UI.show?`<div id="more" class="note" style="text-align:center;margin:20px 0;padding:20px">이전 소싱 불러오는 중… (${S.length-UI.show}회 남음)</div>`:`<p class="note" style="text-align:center;margin:20px 0">처음 소싱(${dlab(S[S.length-1].at)})까지 모두 보았습니다.</p>`}}`;
   $$('[data-band]').forEach(x=>x.onclick=()=>{UI.band=x.dataset.band;render()});$$('[data-vd]').forEach(x=>x.onclick=()=>{UI.vd=x.dataset.vd;render()});$$('[data-vw]').forEach(x=>x.onclick=()=>{UI.view=x.dataset.vw;render()});
   $('#sc').onchange=e=>{UI.cat=e.target.value;if(UI.cat)UI.show=S.length;render()};let tm;$('#sq').oninput=e=>{clearTimeout(tm);tm=setTimeout(()=>{UI.q=e.target.value.trim();if(UI.q)UI.show=S.length;render();const i=$('#sq');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)};
   const sv=()=>{try{localStorage.setItem('src_cfg2',JSON.stringify(LC))}catch(e){}};
