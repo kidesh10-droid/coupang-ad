@@ -82,7 +82,7 @@
     "sold": "",
     "pmin": 13439,
     "pmax": 26877,
-    "moq": "1개 (1개+ 26,877원 · 100개+ 13,439원)",
+    "moq": "수량 구간 상품 페이지 확인 (13,439~26,877원)",
     "url": "https://www.alibaba.com/product-detail/_1600152295173.html",
     "img": "https://s.alicdn.com/@sc04/kf/H94a9e2dd72a7400f8d52bef10d02fb660.jpg"
    },
@@ -448,5 +448,5 @@
    }
   ]
  },
- "rev": "r1"
+ "rev": "r2"
 }
