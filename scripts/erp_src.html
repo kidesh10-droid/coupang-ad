@@ -62,6 +62,7 @@ tr.ret td{color:var(--red)}
     <button data-t="cost">원가 관리</button>
     <button data-t="up">업로드</button>
   </nav>
+  <span class="seg" role="group" aria-label="보기 범위" id="scope"><button type="button" data-sc="on">온비즈</button><button type="button" data-sc="all">회사 전체</button></span>
   <span id="st">불러오는 중…</span>
   <button class="hl" id="admbtn" type="button">관리자</button>
 </header>
@@ -103,20 +104,21 @@ const KEY=()=>{try{return localStorage.getItem('cpad_key')||''}catch(e){return''
 
 
 /* ===== 상태 ===== */
-const D={keys:[],cfg:{},s:{},p:{},t:{},f:{},ad:{cp:{},nv:{}}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:''};
+const D={keys:[],cfg:{},s:{},p:{},t:{},f:{},ad:{cp:{},nv:{}}},UI={tab:'dash',m:null,sale:null,stockD:null,stWh:'',stQ:'',invWh:null,invF:'',costF:'',monV:'a',q:'',all:false};try{UI.all=localStorage.getItem('erp_scope')=='all'}catch(e){}
+const KP=k=>UI.all&&k!='cfg'?'a'+k:k;
 const ADM={pw:null};try{ADM.pw=localStorage.getItem('cpad_admpw')||sessionStorage.getItem('cpad_admpw')}catch(e){}
 const st=t=>$('#st').textContent=t;
 async function api(q,opt){const r=await fetch(API+q,{cache:'no-store',...opt,headers:{'content-type':'application/json','x-team-key':KEY(),'x-admin-key':encodeURIComponent(ADM.pw||''),...(opt&&opt.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.msg||j.error||r.status),{j,status:r.status});return j}
 async function load(){st('불러오는 중…');
-  try{const{keys}=await api('');D.keys=keys;const T=keys.filter(k=>k[0]=='t').sort(),want=keys.filter(k=>k=='cfg'||k[0]=='s'||k[0]=='p'||k[0]=='f').concat(T.slice(-2));
-    const docs=want.length?(await api('&k='+want.join(','))).docs:{};D.s={};D.p={};D.t={};D.f={};D.cfg={};
-    for(const[k,v]of Object.entries(docs)){if(!v)continue;if(k=='cfg')D.cfg=v;else D[k[0]][k.slice(1)]=v}
+  try{const{keys:K0}=await api(''),keys=UI.all?K0.filter(k=>k=='cfg'||k[0]=='a').map(k=>k=='cfg'?k:k.slice(1)):K0.filter(k=>k[0]!='a');D.keys=keys;const T=keys.filter(k=>k[0]=='t').sort(),want=keys.filter(k=>k=='cfg'||k[0]=='s'||k[0]=='p'||k[0]=='f').concat(T.slice(-2));
+    const docs=want.length?(await api('&k='+want.map(KP).join(','))).docs:{};D.s={};D.p={};D.t={};D.f={};D.cfg={};
+    for(const[k0,v]of Object.entries(docs)){if(!v)continue;const k=UI.all&&k0!='cfg'?k0.slice(1):k0;if(k=='cfg')D.cfg=v;else D[k[0]][k.slice(1)]=v}
     try{const j=await fetch('/api/store?adsum=1',{cache:'no-store',headers:{'x-team-key':KEY()}}).then(r=>r.json());if(j&&j.cp)D.ad=j}catch(e){}
     st('저장소 연결됨 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
   catch(e){st('저장소에 연결하지 못했습니다');}
   ROWS.clear();fixMonth();render()}
-async function loadT(d){if(D.t[d]||!D.keys.includes('t'+d))return;const j=await api('&k=t'+d);if(j.docs['t'+d])D.t[d]=j.docs['t'+d]}
-async function put(docs){await api('',{method:'PUT',body:JSON.stringify({docs})});
+async function loadT(d){if(D.t[d]||!D.keys.includes('t'+d))return;const j=await api('&k='+KP('t'+d));if(j.docs[KP('t'+d)])D.t[d]=j.docs[KP('t'+d)]}
+async function put(docs){const send={};for(const[k,v]of Object.entries(docs))send[KP(k)]=v;await api('',{method:'PUT',body:JSON.stringify({docs:send})});
   for(const[k,v]of Object.entries(docs)){const c=k[0];if(v===null){D.keys=D.keys.filter(x=>x!=k);if(k=='cfg')D.cfg={};else delete D[c][k.slice(1)]}else{if(!D.keys.includes(k))D.keys.push(k);if(k=='cfg')D.cfg=v;else D[c][k.slice(1)]=v}}
   D.keys.sort();ROWS.clear()}
 
@@ -419,11 +421,13 @@ document.addEventListener('keydown',e=>{if(e.key=='Escape')closeDlg()});
 
 /* ===== 화면 ===== */
 function fixMonth(){const ms=months();if(!UI.m||!ms.includes(UI.m))UI.m=ms[ms.length-1]||null}
-function render(){const ms=months(),b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textContent=ADM.pw?'관리자 모드 · 잠그기':'관리자';
+function render(){$$('#scope button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.sc=='all')==UI.all));{const ub=$('#nav button[data-t="up"]');ub.hidden=UI.all;if(UI.all&&UI.tab=='up')UI.tab='dash'}
+  const ms=months(),b=$('#admbtn');b.classList.toggle('on',!!ADM.pw);b.textContent=ADM.pw?'관리자 모드 · 잠그기':'관리자';
   $('#mp').innerHTML=ms.map(m=>`<option value="${m}"${m==UI.m?' selected':''}>${m.slice(0,4)}년 ${+m.slice(5)}월</option>`).join('')||'<option>자료 없음</option>';
-  $('#mbar').hidden=!['dash','cost','ship'].includes(UI.tab);$('#src').textContent=UI.m?'매출 자료 '+rangeTxt(UI.m):'';
+  $('#mbar').hidden=!['dash','cost','ship'].includes(UI.tab);$('#src').textContent=UI.m?(UI.all?'회사 전체 · 품목별 월 합계라 날짜·거래처 없이 말일에 모아 표시 · ':'')+'매출 자료 '+rangeTxt(UI.m):'';
   $$('#nav button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==UI.tab));$$('main>section').forEach(s=>s.hidden=s.id!='t-'+UI.tab);
   ({dash:rDash,sale:rSale,mon:rMon,ship:rShip,stock:rStock,inv:rInv,cost:rCost,up:rUp})[UI.tab]()}
+$('#scope').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.sc=='all';if(a==UI.all)return;UI.all=a;try{localStorage.setItem('erp_scope',a?'all':'on')}catch(x){}UI.m=null;UI.invWh=null;UI.stockD=null;UI.stWh='';UI.sale=null;load()};
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;UI.tab=b.dataset.t;try{history.replaceState(null,'','#'+UI.tab)}catch(x){}render();scrollTo(0,0)};
 $('#mp').onchange=e=>{UI.m=e.target.value;render()};
 $('#pv').onclick=()=>{const ms=months(),i=ms.indexOf(UI.m);if(i>0){UI.m=ms[i-1];render()}};$('#nx').onclick=()=>{const ms=months(),i=ms.indexOf(UI.m);if(i<ms.length-1){UI.m=ms[i+1];render()}};

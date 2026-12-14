@@ -45,8 +45,8 @@ const ECP = {
       return Object.keys(by).length ? { kind: 'stock', date: dt, W: by } : { kind: null, why: '재고 품목 줄이 없음' } }
     const iq = col(/^판매\.수량$/, /^수량$/), ip = col(/^판매\.단가$/, /^단가$/),
       isup = col(/^공급가액$/), ivat = col(/^부가세$/),
-      ia = col(/^판매\.금액$/, /^합계(금액)?$/, /^금액$/),
-      iuc = col(/^원가\.단가$/, /^원가단가$/), ica = col(/^원가\.금액$/, /^원가금액$/, /^원가$/);
+      ia = col(/^판매\.금액$/, /^합계(금액)?$/, /^금액$/, /^매출액(\(w\/o\))?$/), ipf = col(/^이익액(\(w\/o\))?$/),
+      iuc = col(/^원가\.단가$/, /^원가단가$/, /^원가\(w\/o\)$/), ica = col(/^원가\.금액$/, /^원가금액$/, /^원가$/);
     if (iq < 0 || (ia < 0 && isup < 0)) return { kind: null, why: '수량·금액 열을 못 찾음 (열: ' + C.filter(Boolean).join(', ') + ')' };
     const amt = r => isup >= 0 ? num(r[isup]) : num(r[ia]);
     const per = dates(title), from = per[0] || null, to = per[1] || per[0] || null;
@@ -63,7 +63,7 @@ const ECP = {
       if (!L.length) return { kind: null, why: '판매 줄이 없음' }; const ds = L.map(x => x[0]).sort();
       return { kind: 'sale', from: from || ds[0], to: to || ds[ds.length - 1], L, noCost: ica < 0 && iuc < 0 } }
     const R = []; for (const r of body) { const code = T(r[ic >= 0 ? ic : inm]); if (!code || SKIP.test(code)) continue;
-      R.push([code, T(r[inm]), num(r[iq]), amt(r), ica >= 0 ? num(r[ica]) : 0]) }
+      R.push([code, T(r[inm]), num(r[iq]), amt(r), ica >= 0 ? num(r[ica]) : ipf >= 0 ? amt(r) - num(r[ipf]) : iuc >= 0 ? num(r[iuc]) * num(r[iq]) : 0]) }
     return R.length ? { kind: 'item', from, to, R } : { kind: null, why: '품목 줄이 없음' } },
 
   /* 저장된 매출 줄 중 부가세 포함 금액(금액 = 단가×수량×1.1)을 공급가로 바꿈 → 바뀐 줄 수 */
